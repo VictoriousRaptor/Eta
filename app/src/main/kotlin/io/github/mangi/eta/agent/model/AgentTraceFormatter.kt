@@ -96,6 +96,7 @@ internal class AgentTraceFormatter {
             ImageGenToolCatalog.TOOL_NAME -> summarizeImageGenArguments(toolCall.argumentsJson)
             AgentSubagentToolCatalog.TOOL_NAME -> summarizeSubagentArguments(toolCall.argumentsJson)
             AgentSubagentToolCatalog.PROFILE_TOOL_NAME -> summarizeSubagentProfileArguments(toolCall.argumentsJson)
+            AgentInteractionToolCatalog.REQUEST_USER_INPUT -> AppStrings.get(R.string.trace_waiting_for_user, "等待用户回答")
             AgentConversationToolCatalog.READ_HISTORY ->
                 AppStrings.get(R.string.trace_arg_read_history, "读取当前会话历史")
             "memory_get", "character_memory_get", "memory_write", "character_memory_write" ->

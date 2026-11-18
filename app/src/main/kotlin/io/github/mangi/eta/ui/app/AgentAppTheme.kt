@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import io.github.mangi.eta.ui.links.AppUriHandler
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearancePaletteStyle
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -57,6 +60,8 @@ fun AgentAppTheme(
     systemOverlay: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    val uriHandler = remember(context) { AppUriHandler(context) }
     val systemDark = isSystemInDarkTheme()
     val isDark = when (appearance.themeMode) {
         AppearanceThemeMode.SYSTEM -> systemDark
@@ -152,6 +157,7 @@ fun AgentAppTheme(
 
         MiuixTheme(colors = themedMiuixColors) {
             CompositionLocalProvider(
+                LocalUriHandler provides uriHandler,
                 LocalContentColor provides themedMiuixColors.onBackground,
                 LocalAppearanceSettings provides appearance,
                 LocalUiStyle provides appearance.uiStyle,
