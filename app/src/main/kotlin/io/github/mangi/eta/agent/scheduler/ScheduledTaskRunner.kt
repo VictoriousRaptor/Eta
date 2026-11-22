@@ -562,6 +562,7 @@ internal object ScheduledTaskRunner {
             deviceSensitiveReadTools = globalDeviceSensitiveReadTools && task.capabilities.deviceReadTools,
             deviceSensitiveActionTools = globalDeviceSensitiveActionTools && task.capabilities.deviceActionTools,
             subagentTools = globalSubagentTools,
+            clarifyEnabled = false,
         )
     }
 

@@ -1442,5 +1442,4 @@
   <string name="scheduled_action_stop">停止執行</string>
   <string name="settings_open_links_in_app">應用程式內開啟網頁</string>
   <string name="settings_open_links_in_app_summary">使用應用程式內的瀏覽頁面開啟連結，關閉後交由系統開啟。</string>
-  <string name="trace_waiting_for_user">等待使用者回答</string>
 </resources>

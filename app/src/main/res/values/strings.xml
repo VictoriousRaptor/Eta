@@ -1565,5 +1565,4 @@
   <string name="scheduled_action_stop">Stop</string>
   <string name="settings_open_links_in_app">Open webpages in Eta</string>
   <string name="settings_open_links_in_app_summary">Browse links in an in-app browser page. Turn off to open them externally.</string>
-  <string name="trace_waiting_for_user">Waiting for your answer</string>
 </resources>

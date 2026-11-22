@@ -157,5 +157,6 @@ class ScheduledTaskScheduleCalculatorTest {
         assertTrue(resolved.deviceSensitiveReadTools)
         assertFalse(resolved.deviceSensitiveActionTools)
         assertTrue(resolved.subagentTools)
+        assertFalse(resolved.clarifyEnabled)
     }
 }

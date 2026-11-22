@@ -21,7 +21,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
-import com.itos.coui.effect.LocalCouiContourGlowEnabled
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentUserInputAnswer
 import io.github.mangi.eta.agent.runtime.AgentUserInputQuestion
@@ -908,7 +909,7 @@ class AgentOverlayCapsuleRenderingTest {
             withContent(
                 content = {
                     OverlaySupplementInput(
-                        value = "补充建议", onValueChange = {}, onCancel = {}, onSend = { sends++ },
+                        state = rememberTextFieldState("补充建议"), onCancel = {}, onSend = { sends++ },
                     )
                 },
                 uiStyle = style,
@@ -961,12 +962,12 @@ class AgentOverlayCapsuleRenderingTest {
                 view.setContent {
                     AgentAppTheme(
                         appearance = AppearanceSettings(uiStyle = uiStyle),
-                        applyInterfaceScale = false,
+                        systemOverlay = true,
                     ) {
                         CompositionLocalProvider(
                             LocalDensity provides Density(1f),
                             LocalSquircleEnabled provides false,
-                            LocalCouiContourGlowEnabled provides false,
+                            LocalCOUIMaterialEffectEnabled provides false,
                         ) {
                             content()
                         }

@@ -1546,5 +1546,4 @@
   <string name="scheduled_action_stop">停止运行</string>
   <string name="settings_open_links_in_app">应用内打开网页</string>
   <string name="settings_open_links_in_app_summary">使用应用内浏览页面打开链接，关闭后交由系统打开。</string>
-  <string name="trace_waiting_for_user">等待用户回答</string>
 </resources>
