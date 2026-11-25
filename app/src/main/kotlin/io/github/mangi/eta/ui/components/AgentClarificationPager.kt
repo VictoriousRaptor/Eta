@@ -63,9 +63,6 @@ data class AgentClarificationPagerState(
         }
     }
 
-    val currentFormattedAnswer: String?
-        get() = currentQuestion?.let { formatAnswer(it) }
-
     val isCurrentAnswerValid: Boolean
         get() {
             val q = currentQuestion ?: return false
@@ -88,11 +85,7 @@ data class AgentClarificationPagerState(
     fun toggleOption(questionId: String, option: String): AgentClarificationPagerState {
         val current = selectedOptionsFor(questionId)
         val updated = if (option in current) current - option else current + option
-        return withSelectedOptions(questionId, updated)
-    }
-
-    fun withSelectedOptions(questionId: String, options: Set<String>): AgentClarificationPagerState {
-        return copy(selectedOptions = selectedOptions + (questionId to options))
+        return copy(selectedOptions = selectedOptions + (questionId to updated))
     }
 
     fun previousPage(): AgentClarificationPagerState {

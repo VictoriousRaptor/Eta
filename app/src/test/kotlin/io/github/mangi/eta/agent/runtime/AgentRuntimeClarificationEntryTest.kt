@@ -1,13 +1,18 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
+
+import io.github.mangi.eta.agent.runtime.archive.AgentRunCheckpointRecorder
+import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
+
 import android.app.Application
-import io.github.mangi.eta.agent.model.AgentModelClient
-import io.github.mangi.eta.agent.model.AgentProviderClient
-import io.github.mangi.eta.agent.model.EndpointKind
-import io.github.mangi.eta.agent.model.ProviderCapabilities
-import io.github.mangi.eta.agent.model.ProviderEvent
-import io.github.mangi.eta.agent.model.ProviderRequest
-import io.github.mangi.eta.agent.model.ProviderResponse
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.agent.model.provider.AgentProviderClient
+import io.github.mangi.eta.agent.model.provider.EndpointKind
+import io.github.mangi.eta.agent.model.provider.ProviderCapabilities
+import io.github.mangi.eta.agent.model.provider.ProviderEvent
+import io.github.mangi.eta.agent.model.provider.ProviderRequest
+import io.github.mangi.eta.agent.model.provider.ProviderResponse
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.lang.reflect.InvocationTargetException
 import org.json.JSONArray

@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
-import io.github.mangi.eta.agent.runtime.AgentEvent
+import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentUserInputAnswer
 import io.github.mangi.eta.agent.runtime.AgentUserInputQuestion
 import io.github.mangi.eta.agent.runtime.AgentUserInputRequest

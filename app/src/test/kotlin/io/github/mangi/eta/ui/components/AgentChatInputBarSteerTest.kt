@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.chat.AgentChatInputBar
+
 import android.app.Application
 import android.os.Handler
 import android.os.Looper

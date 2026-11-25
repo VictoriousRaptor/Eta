@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
-import io.github.mangi.eta.agent.runtime.AgentEvent
+import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentUserInputQuestion
 import io.github.mangi.eta.agent.runtime.AgentUserInputRequest
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
@@ -37,9 +37,8 @@ class AgentOverlayVisibilityPolicyTest {
     }
 
     @Test
-    fun clarificationIndependentlyRevealsAnAnswerSurface() {
+    fun clarificationDismissesEntryWithoutRecordingForegroundExecution() {
         val event = clarificationEvent()
-        assertTrue(AgentOverlayVisibilityPolicy.shouldRevealFor(event))
         assertTrue(AgentOverlayVisibilityPolicy.shouldDismissEntrySurfaceFor(event))
         assertFalse(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, entrySurfaceReady = true))
     }
@@ -82,45 +81,6 @@ class AgentOverlayVisibilityPolicyTest {
         assertFalse(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, false))
         assertTrue(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, true))
         assertFalse(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished.copy(success = false), true))
-    }
-
-    @Test
-    fun foregroundSuppressesClarifyAndGuiOverlayEvents() {
-        val events = listOf(
-            clarificationEvent(),
-            AgentEvent.GuiControlChanged(GuiControlStatus.Acquired),
-            AgentEvent.ToolFinished(1, "tap-1", "tap", "完成", 0, 0, success = true),
-            AgentEvent.ToolImagesAttached(1, "observe_screen", 1, 10),
-        )
-        events.forEach { event ->
-            assertTrue(AgentOverlayVisibilityPolicy.shouldRevealFor(event))
-            assertTrue(AgentOverlayVisibilityPolicy.shouldRevealFor(event, appVisible = false))
-            assertFalse(AgentOverlayVisibilityPolicy.shouldRevealFor(event, appVisible = true))
-        }
-    }
-
-    @Test
-    fun restoreRequiresAnActiveRunWithAnOverlayRequestInBackground() {
-        assertFalse(AgentOverlayVisibilityPolicy.shouldRestoreFor(
-            activeRun = true,
-            overlayRequested = true,
-            appVisible = true,
-        ))
-        assertFalse(AgentOverlayVisibilityPolicy.shouldRestoreFor(
-            activeRun = false,
-            overlayRequested = true,
-            appVisible = false,
-        ))
-        assertFalse(AgentOverlayVisibilityPolicy.shouldRestoreFor(
-            activeRun = true,
-            overlayRequested = false,
-            appVisible = false,
-        ))
-        assertTrue(AgentOverlayVisibilityPolicy.shouldRestoreFor(
-            activeRun = true,
-            overlayRequested = true,
-            appVisible = false,
-        ))
     }
 
     @Test

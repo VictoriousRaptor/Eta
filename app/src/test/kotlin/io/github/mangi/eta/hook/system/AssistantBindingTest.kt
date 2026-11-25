@@ -76,24 +76,15 @@ class AssistantBindingTest {
     @Test
     fun `disabled automatic configuration preserves every assistant target`() {
         for (target in PowerAssistantTarget.entries) {
-            assertEquals(
-                AssistantSelectionAction.NONE,
-                assistantSelectionAction(false, target),
-            )
+            assertFalse(shouldConfigureAssistant(false, target))
         }
     }
 
     @Test
     fun `enabled automatic configuration only configures managed targets`() {
-        assertEquals(
-            AssistantSelectionAction.NONE,
-            assistantSelectionAction(true, PowerAssistantTarget.OEM),
-        )
+        assertFalse(shouldConfigureAssistant(true, PowerAssistantTarget.OEM))
         for (target in listOf(PowerAssistantTarget.GEMINI, PowerAssistantTarget.ETA)) {
-            assertEquals(
-                AssistantSelectionAction.CONFIGURE_MANAGED,
-                assistantSelectionAction(true, target),
-            )
+            assertTrue(shouldConfigureAssistant(true, target))
         }
     }
 

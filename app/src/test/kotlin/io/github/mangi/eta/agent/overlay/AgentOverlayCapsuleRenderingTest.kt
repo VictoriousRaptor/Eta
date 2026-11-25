@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.agent.overlay.ui.AgentOverlayCapsule
+import io.github.mangi.eta.agent.overlay.ui.OverlaySupplementInput
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -22,14 +25,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentUserInputAnswer
 import io.github.mangi.eta.agent.runtime.AgentUserInputQuestion
 import io.github.mangi.eta.agent.runtime.AgentUserInputRequest
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.AppearanceSettings
-import io.github.mangi.eta.data.model.AppearanceUiStyle
 import io.github.mangi.eta.ui.app.AgentAppTheme
 import io.github.mangi.eta.ui.components.AgentClarificationPagerState
 import java.io.File
@@ -903,29 +904,25 @@ class AgentOverlayCapsuleRenderingTest {
     }
 
     @Test
-    fun supplementInputRendersAndSendsAcrossBothUiStyles() {
-        for (style in AppearanceUiStyle.entries) {
-            var sends = 0
-            withContent(
-                content = {
-                    OverlaySupplementInput(
-                        state = rememberTextFieldState("补充建议"), onCancel = {}, onSend = { sends++ },
-                    )
-                },
-                uiStyle = style,
-            ) { view, activity, _ ->
-                val send = findNodeByText(view, activity.getString(R.string.overlay_send))
-                assertNotNull("发送按钮应在 $style 下可用", send)
-                clickNode(send!!)
-                assertEquals(1, sends)
-            }
+    fun supplementInputRendersAndSends() {
+        var sends = 0
+        withContent(
+            content = {
+                OverlaySupplementInput(
+                    state = rememberTextFieldState("补充建议"), onCancel = {}, onSend = { sends++ },
+                )
+            },
+        ) { view, activity, _ ->
+            val send = findNodeByText(view, activity.getString(R.string.overlay_send))
+            assertNotNull("发送按钮应可用", send)
+            clickNode(send!!)
+            assertEquals(1, sends)
         }
     }
 
     private fun withContent(
         content: @Composable () -> Unit,
         windowHeight: Int = 480,
-        uiStyle: AppearanceUiStyle = AppearanceUiStyle.COUI,
         verify: (ComposeView, ComponentActivity, () -> Unit) -> Unit,
     ) {
         val testDispatcher = Handler(Looper.getMainLooper()).asCoroutineDispatcher("capsule-test").immediate
@@ -961,13 +958,11 @@ class AgentOverlayCapsuleRenderingTest {
                 activity.setContentView(view)
                 view.setContent {
                     AgentAppTheme(
-                        appearance = AppearanceSettings(uiStyle = uiStyle),
-                        systemOverlay = true,
+                        appearance = AppearanceSettings(),
                     ) {
                         CompositionLocalProvider(
                             LocalDensity provides Density(1f),
                             LocalSquircleEnabled provides false,
-                            LocalCOUIMaterialEffectEnabled provides false,
                         ) {
                             content()
                         }

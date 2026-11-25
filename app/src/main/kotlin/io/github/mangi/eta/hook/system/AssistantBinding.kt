@@ -88,21 +88,6 @@ internal fun shouldConfigureAssistant(
     target: PowerAssistantTarget,
 ): Boolean = autoConfigEnabled && target != PowerAssistantTarget.OEM
 
-internal enum class AssistantSelectionAction {
-    NONE,
-    CONFIGURE_MANAGED,
-}
-
-internal fun assistantSelectionAction(
-    autoConfigEnabled: Boolean,
-    target: PowerAssistantTarget,
-): AssistantSelectionAction = when {
-    shouldConfigureAssistant(autoConfigEnabled, target) ->
-        AssistantSelectionAction.CONFIGURE_MANAGED
-    // 系统默认或关闭自动配置时，保留用户已有的默认助理。
-    else -> AssistantSelectionAction.NONE
-}
-
 internal fun isAssistantConfigurationCurrent(
     autoConfigEnabled: Boolean,
     expectedTarget: PowerAssistantTarget,

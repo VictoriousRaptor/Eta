@@ -1,9 +1,9 @@
 package io.github.mangi.eta.hook.system
 
-import io.github.mangi.eta.core.HookSupport
+import io.github.mangi.eta.hook.support.HookSupport
 import io.github.mangi.eta.core.AssistantContextFlags
-import io.github.mangi.eta.core.HookInstallation
-import io.github.mangi.eta.core.HookRegistrar
+import io.github.mangi.eta.hook.support.HookInstallation
+import io.github.mangi.eta.hook.support.HookRegistrar
 import io.github.mangi.eta.core.ModuleConfig
 import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
@@ -359,17 +359,15 @@ internal object AssistantManager {
     ) {
         val target = Prefs.powerAssistantTarget()
         val autoConfigEnabled = Prefs.isEnabled(Prefs.Keys.ASSISTANT_AUTO_CONFIG)
-        when (assistantSelectionAction(autoConfigEnabled, target)) {
-            AssistantSelectionAction.CONFIGURE_MANAGED -> scheduleAssistantConfiguration(
-                context = context,
-                userId = userId,
-                logger = logger,
-                handler = systemHandler,
-                isRecovery = isRecovery,
-                rebuildWhenVerified = rebuildWhenVerified,
-            )
-            AssistantSelectionAction.NONE -> Unit
-        }
+        if (!shouldConfigureAssistant(autoConfigEnabled, target)) return
+        scheduleAssistantConfiguration(
+            context = context,
+            userId = userId,
+            logger = logger,
+            handler = systemHandler,
+            isRecovery = isRecovery,
+            rebuildWhenVerified = rebuildWhenVerified,
+        )
     }
 
     private fun configureAssistantForUser(
