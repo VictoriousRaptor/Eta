@@ -149,16 +149,6 @@ class AgentRuntimeOverlayLifecycleTest {
     }
 
     @Test
-    fun overlayLayoutParamsKeepInteractiveWindowsAwake() {
-        val capsule = invokeHost("capsuleLayoutParams") as WindowManager.LayoutParams
-        val card = invokeHost("resultCardLayoutParams") as WindowManager.LayoutParams
-        val glow = invokeHost("glowLayoutParams") as WindowManager.LayoutParams
-        assertTrue(capsule.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
-        assertTrue(card.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
-        assertEquals(0, glow.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    }
-
-    @Test
     fun pendingInputRemainsExpandedAndFocusableAcrossModeChanges() = withRecomposerPolicy { pump ->
         val run = run("pending")
         run.overlayState = waiting("request")
@@ -173,7 +163,6 @@ class AgentRuntimeOverlayLifecycleTest {
         assertTrue(expanded().value)
         assertTrue(params.height > dp(124))
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-        assertTrue(params.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
     }
 
     @Test

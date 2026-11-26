@@ -142,7 +142,7 @@ class AgentOverlayCapsuleRenderingTest {
         )
         val req1 = AgentUserInputRequest(id = "req-1", questions = listOf(q1, q2))
 
-        val currentRequest = mutableStateOf(req1)
+        val currentRequest = mutableStateOf<AgentUserInputRequest?>(req1)
         var lastAnswer: AgentUserInputAnswer? = null
         var answerAcceptResult = false
         var pauseClicked = false
@@ -171,6 +171,8 @@ class AgentOverlayCapsuleRenderingTest {
             )
         }) { view, activity, pump ->
             // 验证按钮存在与 bounds 在 272x480 内
+            val composeOwner = view.getChildAt(0)
+            assertTrue(composeOwner.keepScreenOn)
             val pauseDesc = activity.getString(R.string.overlay_pause)
             val pauseNode = findNodeByContentDescription(view, pauseDesc)
             assertNotNull("应有暂停按钮", pauseNode)
@@ -276,6 +278,10 @@ class AgentOverlayCapsuleRenderingTest {
             val editNodeReset = findEditableTextNode(view)
             val draft = editNodeReset?.config?.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
             assertEquals("id改变后草稿重置", "", draft)
+
+            currentRequest.value = null
+            pump()
+            assertFalse(composeOwner.keepScreenOn)
         }
     }
 

@@ -430,8 +430,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 showWhenLocked or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
