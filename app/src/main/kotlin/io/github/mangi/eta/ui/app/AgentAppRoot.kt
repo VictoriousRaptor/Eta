@@ -434,8 +434,6 @@ fun AgentAppRoot(
                                         is AgentHomeAction.ModelSelected -> agentState.selectModel(action.modelId)
                                         is AgentHomeAction.SubmitMessage -> { requestExecutionNotifications(); agentState.sendCurrentMessage(action.text) }
                                         is AgentHomeAction.InterruptAndSubmitMessage -> { requestExecutionNotifications(); agentState.interruptAndSendCurrentMessage(action.text) }
-                                        is AgentHomeAction.SteerMessage -> agentState.steerCurrentMessage(action.text)
-                                        is AgentHomeAction.ConsumeSteerAcknowledgement -> agentState.consumeSteerAcknowledgement(action.sequence)
                                         is AgentHomeAction.SteerQueuedMessage -> {
                                             if (!action.requireActiveRun) requestExecutionNotifications()
                                             agentState.steerQueuedMessage(action.id, action.requireActiveRun)

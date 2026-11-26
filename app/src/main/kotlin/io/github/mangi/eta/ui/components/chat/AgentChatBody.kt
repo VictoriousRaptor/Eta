@@ -50,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.mangi.eta.agent.runtime.AgentUserInputRequest
 import io.github.mangi.eta.agent.runtime.AgentUserInputAnswer
-import io.github.mangi.eta.ui.model.SteerAcknowledgement
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -165,7 +164,6 @@ internal fun AgentChatBody(
     canCompactContext: Boolean,
     onModelSelected: (String) -> Unit,
     onSubmit: (String) -> Unit,
-    onSteer: (String) -> Unit = {},
     onInterruptAndSubmit: (String) -> Unit = onSubmit,
     onSteerQueuedMessage: (String) -> Unit = {},
     onRecallQueuedMessage: (String, String) -> Unit = { _, _ -> },
@@ -193,8 +191,6 @@ internal fun AgentChatBody(
     onHistoryViewportChanged: (Boolean) -> Unit = {},
     steerEnabled: Boolean = false,
     interactionSubmitting: Boolean = false,
-    steerAcknowledgement: SteerAcknowledgement? = null,
-    onSteerAcknowledgementConsumed: (Long) -> Unit = {},
     pendingUserInput: AgentUserInputRequest? = null,
     onAnswerUserInput: (AgentUserInputAnswer) -> Unit = {},
     isDrawerOpen: Boolean = false,
@@ -272,9 +268,6 @@ internal fun AgentChatBody(
             isStreaming = isStreaming,
             steerEnabled = steerEnabled,
             interactionSubmitting = interactionSubmitting,
-            steerAcknowledgement = steerAcknowledgement,
-            onSteerAcknowledgementConsumed = onSteerAcknowledgementConsumed,
-            onSteer = onSteer,
             pendingUserInput = pendingUserInput,
             onAnswerUserInput = onAnswerUserInput,
             reasoningEffort = reasoningEffort,
@@ -353,8 +346,6 @@ private fun AgentChatScaffold(
     isStreaming: Boolean,
     steerEnabled: Boolean,
     interactionSubmitting: Boolean,
-    steerAcknowledgement: SteerAcknowledgement?,
-    onSteerAcknowledgementConsumed: (Long) -> Unit,
     pendingUserInput: AgentUserInputRequest?,
     onAnswerUserInput: (AgentUserInputAnswer) -> Unit,
     reasoningEffort: ReasoningEffort,
@@ -369,7 +360,6 @@ private fun AgentChatScaffold(
     keepBottomAnchored: Boolean,
     onBottomAnchorChanged: (Boolean) -> Unit,
     onSubmit: (String) -> Unit,
-    onSteer: (String) -> Unit,
     onInterruptAndSubmit: (String) -> Unit,
     onSteerQueuedMessage: (String) -> Unit,
     onRecallQueuedMessage: (String, String) -> Unit,
@@ -418,9 +408,6 @@ private fun AgentChatScaffold(
             AgentChatBottomBar(
                 steerEnabled = steerEnabled,
                 interactionSubmitting = interactionSubmitting,
-                steerAcknowledgement = steerAcknowledgement,
-                onSteerAcknowledgementConsumed = onSteerAcknowledgementConsumed,
-                onSteer = onSteer,
                 pendingUserInput = pendingUserInput,
                 onAnswerUserInput = onAnswerUserInput,
                 input = input,
@@ -1070,8 +1057,6 @@ internal fun resolveFinalResultMessageIds(
 private fun AgentChatBottomBar(
     steerEnabled: Boolean,
     interactionSubmitting: Boolean,
-    steerAcknowledgement: SteerAcknowledgement?,
-    onSteerAcknowledgementConsumed: (Long) -> Unit,
     pendingUserInput: AgentUserInputRequest?,
     onAnswerUserInput: (AgentUserInputAnswer) -> Unit,
     imeAvoidanceEnabled: Boolean,
@@ -1090,7 +1075,6 @@ private fun AgentChatBottomBar(
     messageEdit: MessageEditUiState?,
     glassBackdrop: Backdrop?,
     onSubmit: (String) -> Unit,
-    onSteer: (String) -> Unit,
     onInterruptAndSubmit: (String) -> Unit,
     onSteerQueuedMessage: (String) -> Unit,
     onRecallQueuedMessage: (String, String) -> Unit,
@@ -1143,9 +1127,6 @@ private fun AgentChatBottomBar(
             AgentChatInputBar(
                 steerEnabled = steerEnabled,
                 interactionSubmitting = interactionSubmitting,
-                steerAcknowledgement = steerAcknowledgement,
-                onSteerAcknowledgementConsumed = onSteerAcknowledgementConsumed,
-                onSteer = onSteer,
                 input = input,
                 isCompacting = isCompacting,
                 contextUsage = contextUsage,

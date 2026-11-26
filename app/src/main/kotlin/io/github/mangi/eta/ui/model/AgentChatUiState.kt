@@ -34,7 +34,6 @@ internal data class AgentChatUiState(
     val roleplayOriginalContents: Map<String, String> = emptyMap(),
     val pendingUserInput: AgentUserInputRequest? = null,
     val interactionSubmitting: Boolean = false,
-    val steerAcknowledgement: SteerAcknowledgement? = null,
     /** 会话最近一次发送使用的本地 Model.id；null 表示尚未绑定，跟随默认模型。 */
     val modelId: String? = null,
     /** 未打开的会话仅保留侧栏预览，不能把占位状态写回消息和上下文。 */
@@ -50,8 +49,6 @@ internal data class AgentChatUiState(
         !it.contextSummary && (it.role == "assistant" || it.role == "tool")
     }
 }
-
-internal data class SteerAcknowledgement(val text: String, val sequence: Long, val inputSyncVersion: Int)
 
 @Immutable
 sealed interface AgentChatMessageUi {

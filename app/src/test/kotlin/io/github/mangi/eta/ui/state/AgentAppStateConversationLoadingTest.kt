@@ -23,7 +23,6 @@ import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.ConversationMessageEntity
 import io.github.mangi.eta.ui.model.AgentChatHomeUiState
 import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
-import io.github.mangi.eta.ui.model.SteerAcknowledgement
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
 import io.github.mangi.eta.ui.model.PendingImageUi
 import io.github.mangi.eta.ui.model.QueuedMessageUi
@@ -93,109 +92,31 @@ class AgentAppStateConversationLoadingTest {
     }
 
     @Test
-    fun noninterruptSupplementUsesTheExistingRunAndRetainsDraftWhenRejected() {
-        val state = streamingConversation()
-        state.registerRunForTest("interaction-run", "first")
-
-        state.steerCurrentMessage("supplement")
-
-        assertTrue(state.homeState.interactionSubmitting)
-        assertTrue(state.homeState.queuedMessages.isEmpty())
-        assertEquals("interaction-run", state.runStoreForTest().activeRunId("first"))
-        awaitCondition { !state.homeState.interactionSubmitting }
-        assertEquals("draft", state.homeState.input)
-        assertEquals(null, state.homeState.steerAcknowledgement)
-        assertTrue(state.homeState.queuedMessages.isEmpty())
-    }
-
-    @Test
-    fun acceptedSupplementClearsTheRecalledSourceDraftAndConsumesOnlyItsOwnAcknowledgement() {
+    fun longPressSteerAcceptancePreservesARecalledDraftWithTheSameText() {
         val (state, accept) = controlledSteerConversation()
-        state.sendCurrentMessage("supplement")
-        state.recallQueuedMessage(state.homeState.queuedMessages.single().id, "")
-        val version = state.homeState.inputSyncVersion
-
-        state.steerCurrentMessage("supplement")
-        accept()
-
-        assertEquals("", state.homeState.input)
-        assertEquals(version, state.homeState.steerAcknowledgement?.inputSyncVersion)
-        val sequence = requireNotNull(state.homeState.steerAcknowledgement).sequence
-        state.consumeSteerAcknowledgement(sequence - 1)
-        assertEquals(sequence, state.homeState.steerAcknowledgement?.sequence)
-        state.consumeSteerAcknowledgement(sequence)
-        assertEquals(null, state.homeState.steerAcknowledgement)
-        state.consumeSteerAcknowledgement(sequence)
-        assertEquals("", state.homeState.input)
-    }
-
-    @Test
-    fun lateAcceptancePreservesSameTextRecalledAfterTheSubmission() {
-        val (state, accept) = controlledSteerConversation()
-        val submittedVersion = state.homeState.inputSyncVersion
-        state.steerCurrentMessage("supplement")
+        state.interruptAndSendCurrentMessage("supplement")
         state.sendCurrentMessage("supplement")
         state.recallQueuedMessage(state.homeState.queuedMessages.single().id, "")
 
         accept()
 
         assertEquals("supplement", state.homeState.input)
-        assertTrue(state.homeState.inputSyncVersion > submittedVersion)
-        assertEquals(submittedVersion, state.homeState.steerAcknowledgement?.inputSyncVersion)
-        state.consumeSteerAcknowledgement(requireNotNull(state.homeState.steerAcknowledgement).sequence)
-        assertEquals("supplement", state.homeState.input)
-    }
-
-    @Test
-    fun lateAcceptancePreservesAMatchingMessageThatIsNowBeingEdited() {
-        val (state, accept) = controlledSteerConversation()
-        val content = "first-message-0-end"
-        state.steerCurrentMessage(content)
-        AgentAppState::class.java.getDeclaredMethod(
-            "updateCurrentConversation", AgentChatHomeUiState::class.java, java.lang.Boolean.TYPE,
-        ).apply { isAccessible = true }.invoke(state, state.homeState.copy(isStreaming = false), false)
-        state.beginMessageEdit("first-0")
-
-        accept()
-
-        assertEquals(content, state.homeState.input)
-        assertEquals("first-0", state.homeState.messageEdit?.targetMessageId)
-    }
-
-    @Test
-    fun recalledSameTextSurvivesAnAlreadyConsumedSupplementAndConversationSwitch() {
-        seed("first" to conversation("first"), "second" to conversation("second"))
-        val state = AgentAppState(context, scope)
-        val update = AgentAppState::class.java.getDeclaredMethod(
-            "updateCurrentConversation", AgentChatHomeUiState::class.java, java.lang.Boolean.TYPE,
-        ).apply { isAccessible = true }
-        update.invoke(state, state.homeState.copy(
-            isStreaming = true, steerAcknowledgement = SteerAcknowledgement("supplement", 1, 0),
-        ), false)
-        state.consumeSteerAcknowledgement(1)
-        state.sendCurrentMessage("supplement")
-        update.invoke(state, state.homeState.copy(isStreaming = false), false)
-        state.recallQueuedMessage(state.homeState.queuedMessages.single().id, "")
-
-        state.selectConversation("second")
-        awaitLoaded(state, "second")
-        state.selectConversation("first")
-        awaitLoaded(state, "first")
-
-        assertEquals("supplement", state.homeState.input)
         assertTrue(state.homeState.queuedMessages.isEmpty())
-        assertEquals(null, state.homeState.steerAcknowledgement)
     }
 
     @Test
-    fun disabledSteerDoesNotSubmitOrChangeTheDraftOrPendingClarification() {
-        val state = streamingConversation()
-        val before = state.homeState
+    fun longPressWithSteerDisabledAddsTheDraftToTheQueueHead() {
+        val (state, _) = controlledSteerConversation()
+        state.sendCurrentMessage("queued message")
+        val pending = state.homeState.pendingUserInput
         requireNotNull(Prefs.localAgentPreferences()).edit().putBoolean(Prefs.Keys.AGENT_STEER_ENABLED, false).commit()
 
-        state.steerCurrentMessage("supplement")
+        state.interruptAndSendCurrentMessage("priority message")
 
-        assertEquals(before, state.homeState)
+        assertEquals(listOf("priority message", "queued message"), state.homeState.queuedMessages.map { it.content })
+        assertEquals(pending, state.homeState.pendingUserInput)
+        assertFalse(state.homeState.interactionSubmitting)
+        assertTrue(receivedControls.isEmpty())
     }
 
     @Test
@@ -221,7 +142,6 @@ class AgentAppStateConversationLoadingTest {
         assertEquals("supplement", state.homeState.input)
         assertEquals(listOf(image), state.homeState.pendingImages)
         assertEquals(pending, state.homeState.pendingUserInput)
-        assertEquals(null, state.homeState.steerAcknowledgement)
         assertTrue(state.homeState.isStreaming)
     }
 
@@ -241,7 +161,6 @@ class AgentAppStateConversationLoadingTest {
         assertEquals(listOf("steer me", "after", "new queued"), state.homeState.queuedMessages.map { it.content })
         assertEquals(original[1], state.homeState.queuedMessages.first())
         assertTrue(state.homeState.queuedMessages.none { it.immediateInterrupt })
-        assertEquals(null, state.homeState.steerAcknowledgement)
     }
 
     @Test
@@ -394,7 +313,6 @@ class AgentAppStateConversationLoadingTest {
         assertEquals(listOf(queued), state.homeState.queuedMessages)
         assertEquals("new draft", state.homeState.input)
         assertTrue(state.homeState.interactionSubmitting)
-        assertEquals(null, state.homeState.steerAcknowledgement)
     }
 
     @Test
@@ -403,9 +321,7 @@ class AgentAppStateConversationLoadingTest {
         state.selectConversation("second")
         awaitLoaded(state, "second")
         state.registerRunForTest("second-run", "second")
-        updateTestState(state, state.homeState.copy(input = "supplement"))
-
-        state.steerCurrentMessage("supplement")
+        state.interruptAndSendCurrentMessage("supplement")
         assertTrue(state.homeState.interactionSubmitting)
         state.selectConversation("first")
         awaitLoaded(state, "first")
@@ -419,8 +335,7 @@ class AgentAppStateConversationLoadingTest {
         assertEquals(setOf("interaction-run", "second-run"), state.runStoreForTest().observedRunIds)
         state.selectConversation("second")
         awaitLoaded(state, "second")
-        assertEquals("", state.homeState.input)
-        assertEquals("supplement", state.homeState.steerAcknowledgement?.text)
+        assertTrue(state.homeState.queuedMessages.isEmpty())
         assertFalse(state.homeState.interactionSubmitting)
     }
 

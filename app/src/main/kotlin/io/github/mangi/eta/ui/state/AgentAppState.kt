@@ -31,7 +31,6 @@ import io.github.mangi.eta.agent.runtime.AgentConversationIdentity.archiveConver
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.agent.runtime.AgentUserInputAnswer
 import io.github.mangi.eta.agent.runtime.AgentUserInputDisplay
-import io.github.mangi.eta.ui.model.SteerAcknowledgement
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.runtime.archive.AgentExternalArchivePayload
 import io.github.mangi.eta.agent.runtime.archive.AgentRunArchiveStore
@@ -1554,22 +1553,8 @@ internal class AgentAppState(
         submitOrQueueCurrentMessage(submittedText = submittedText, immediateInterrupt = false)
     }
 
-    fun steerCurrentMessage(submittedText: String) {
-        if (!homeState.isConversationLoaded || !homeState.isStreaming || homeState.isCompacting) return
-        if (homeState.pendingImages.isNotEmpty() || homeState.pendingFileReferences.isNotEmpty()) return
-        val prompt = submittedText.trim()
-        if (prompt.isNotBlank() && agentBooleanForUi(Prefs.Keys.AGENT_STEER_ENABLED)) {
-            submitRunInteraction(prompt = prompt)
-        }
-    }
-
     fun interruptAndSendCurrentMessage(submittedText: String? = null) {
         submitOrQueueCurrentMessage(submittedText = submittedText, immediateInterrupt = true)
-    }
-
-    fun consumeSteerAcknowledgement(sequence: Long) {
-        if (homeState.steerAcknowledgement?.sequence != sequence) return
-        updateCurrentConversation(homeState.copy(steerAcknowledgement = null), updateTimestamp = false)
     }
 
     fun steerQueuedMessage(id: String, requireActiveRun: Boolean = true) {
@@ -1869,7 +1854,6 @@ internal class AgentAppState(
         val runId = runStore.activeRunId(selectedConversationId) ?: return
         val conversationId = conversationIdForRun(runId) ?: return
         if (conversationId != selectedConversationId || homeState.interactionSubmitting) return
-        val submittedInputVersion = homeState.inputSyncVersion
         val originalQueue = homeState.queuedMessages
         // 暂存到本次请求，避免 run 在接收确认前结束时又将同一队列项自动发出；拒绝后放回。
         updateCurrentConversation(homeState.copy(
@@ -1916,12 +1900,6 @@ internal class AgentAppState(
                     state.interactionSubmitting
                 } else accepted && answeringCurrentRequest,
                 queuedMessages = nextQueue,
-                input = if (queuedMessage == null && accepted && prompt != null && state.messageEdit == null && state.inputSyncVersion == submittedInputVersion &&
-                    state.input.trim() == prompt
-                ) "" else state.input,
-                steerAcknowledgement = if (queuedMessage == null && accepted && prompt != null) {
-                    SteerAcknowledgement(prompt, System.nanoTime(), submittedInputVersion)
-                } else state.steerAcknowledgement,
             ), updateTimestamp = false)
             if (!accepted && queuedMessage == null) Toast.makeText(appContext, R.string.interaction_rejected, Toast.LENGTH_SHORT).show()
         }
@@ -2140,7 +2118,6 @@ internal class AgentAppState(
                 isStreaming = true,
                 pendingUserInput = null,
                 interactionSubmitting = false,
-                steerAcknowledgement = null,
                 history = if (operation == AgentRuntimeWire.OP_REWRITE_REPLY) state.history else history + listOfNotNull(userHistoryMessage),
                 journal = state.journal.ifEmpty { state.history } + listOfNotNull(userHistoryMessage),
                 isCompacting = operation == AgentRuntimeWire.OP_COMPACT,

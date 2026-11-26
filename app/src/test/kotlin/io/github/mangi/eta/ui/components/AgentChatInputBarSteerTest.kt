@@ -9,7 +9,6 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -32,7 +31,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
-import io.github.mangi.eta.ui.model.SteerAcknowledgement
 import io.github.mangi.eta.ui.model.QueuedMessageUi
 import io.github.mangi.eta.ui.model.PendingImageUi
 import java.util.concurrent.TimeUnit
@@ -54,117 +52,28 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36], qualifiers = "en-rUS")
 class AgentChatInputBarSteerTest {
-    private val input = mutableStateOf("")
-    private val inputVersion = mutableStateOf(0)
-    private val compositionKey = mutableStateOf(0)
-    private val acknowledgement = mutableStateOf<SteerAcknowledgement?>(null)
     private val steerEnabled = mutableStateOf(true)
-    private val editing = mutableStateOf(false)
     private val streaming = mutableStateOf(true)
     private val submitting = mutableStateOf(false)
     private val queuedMessages = mutableStateOf<List<QueuedMessageUi>>(emptyList())
-    private val consumed = mutableListOf<Long>()
-    private val supplements = mutableListOf<String>()
     private val submissions = mutableListOf<String>()
+    private val longPressSubmissions = mutableListOf<String>()
     private val queuedSteers = mutableListOf<String>()
     private val recalls = mutableListOf<Pair<String, String>>()
 
     @Test
-    fun consumedAcknowledgementCannotClearSameTextAfterRecallAndRemount() = withInput { view, pump ->
-        setText(view, "supplement")
-        acknowledgement.value = SteerAcknowledgement("supplement", 1, 0)
-        pump()
-        assertEquals("", text(view))
-        assertEquals(listOf(1L), consumed)
-
-        input.value = "supplement"
-        inputVersion.value++
-        pump()
-        compositionKey.value++
-        pump()
-
-        assertEquals("supplement", text(view))
-        assertEquals(listOf(1L), consumed)
-    }
-
-    @Test
-    fun lateAcknowledgementPreservesSameTextRecalledAfterSubmission() = withInput { view, pump ->
-        input.value = "supplement"
-        inputVersion.value++
-        pump()
-        acknowledgement.value = SteerAcknowledgement("supplement", 1, 0)
-        pump()
-
-        assertEquals("supplement", text(view))
-        assertEquals(listOf(1L), consumed)
-        compositionKey.value++
-        pump()
-        assertEquals("supplement", text(view))
-    }
-
-    @Test
-    fun acceptancePreservesAChangedLocalDraftAndIsStillConsumed() = withInput { view, pump ->
-        setText(view, "new draft")
-        acknowledgement.value = SteerAcknowledgement("supplement", 1, 0)
-        pump()
-
-        assertEquals("new draft", text(view))
-        assertEquals(listOf(1L), consumed)
-    }
-
-    @Test
-    fun lateAcknowledgementDoesNotClearAMatchingMessageBeingEdited() = withInput { view, pump ->
-        input.value = "supplement"
-        editing.value = true
-        pump()
-        acknowledgement.value = SteerAcknowledgement("supplement", 1, 0)
-        pump()
-
-        assertEquals("supplement", text(view))
-        assertEquals(listOf(1L), consumed)
-    }
-
-    @Test
-    fun repeatedSameTextIsClearedForEachNewAcknowledgement() = withInput { view, pump ->
-        for (sequence in 1L..2L) {
-            setText(view, "supplement")
-            pump()
-            assertEquals("supplement", text(view))
-            acknowledgement.value = SteerAcknowledgement("supplement", sequence, 0)
-            pump()
-            assertEquals("", text(view))
-        }
-        assertEquals(listOf(1L, 2L), consumed)
-    }
-
-    @Test
-    fun turningOffSteerHidesOnlyItsEntry() = withInput { view, pump ->
-        val description = view.context.getString(R.string.chat_steer_send)
+    fun draftUsesThePrimarySendLongPressWithoutAnExtraFlash() = withInput { view, pump ->
         setText(view, "supplement")
         pump()
-        assertEquals(1, nodes(view).count { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true })
-        steerEnabled.value = false
-        pump()
-        assertFalse(nodes(view).any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true })
-        assertEquals("supplement", text(view))
-    }
 
-    @Test
-    fun supplementEntryIsHiddenForEmptyOrWhitespaceInputAndUsesTheSteerCallback() = withInput { view, pump ->
-        val description = view.context.getString(R.string.chat_steer_send)
-        assertTrue(describedActions(view, description).isEmpty())
-        setText(view, "   \n")
+        assertTrue(describedActions(view, view.context.getString(R.string.chat_steer_send)).isEmpty())
+        val send = describedActions(view, view.context.getString(R.string.chat_send)).single()
+        requireNotNull(send.config[SemanticsActions.OnLongClick].action).invoke()
         pump()
-        assertTrue(describedActions(view, description).isEmpty())
-        setText(view, "supplement")
-        pump()
-        click(describedActions(view, description).single())
-        assertEquals(listOf("supplement"), supplements)
+
+        assertEquals(listOf("supplement"), longPressSubmissions)
         assertTrue(submissions.isEmpty())
-        assertEquals("supplement", text(view))
-        setText(view, "")
-        pump()
-        assertTrue(describedActions(view, description).isEmpty())
+        assertEquals("", text(view))
     }
 
     @Test
@@ -279,29 +188,22 @@ class AgentChatInputBarSteerTest {
                 view.setContent {
                     CompositionLocalProvider(LocalDensity provides Density(1f), LocalSquircleEnabled provides false) {
                         MiuixTheme {
-                            key(compositionKey.value) {
-                                AgentChatInputBar(
-                                    input = input.value, inputSyncVersion = inputVersion.value,
-                                    isCompacting = false,
-                                    contextUsage = AgentContextUsageUi(null, null), showContextUsage = false,
-                                    isStreaming = streaming.value, steerEnabled = steerEnabled.value,
-                                    interactionSubmitting = submitting.value, queuedMessages = queuedMessages.value,
-                                    steerAcknowledgement = acknowledgement.value,
-                                    onSteerAcknowledgementConsumed = { sequence ->
-                                        consumed += sequence
-                                        if (acknowledgement.value?.sequence == sequence) acknowledgement.value = null
-                                    },
-                                    reasoningEffort = ReasoningEffort.OFF, availableReasoningEfforts = emptyList(),
-                                    pendingImages = emptyList(), pendingFileReferences = emptyList(),
-                                    isEditingMessage = editing.value, editHasLaterTurns = false, preserveFollowingMessages = false,
-                                    onReasoningEffortChange = {}, onCompactContext = {}, canCompactContext = false,
-                                    onSubmit = { submissions += it }, onSteer = { supplements += it },
-                                    onSteerQueuedMessage = { queuedSteers += it }, onRecallQueuedMessage = { id, draft -> recalls += id to draft },
-                                    onStop = {}, onAttachImage = {}, onRemoveImage = {},
-                                    onAttachFiles = {}, onAttachFolder = {}, onAttachFilePath = {}, onRemoveFileReference = {},
-                                    onCancelMessageEdit = {},
-                                )
-                            }
+                            AgentChatInputBar(
+                                input = "",
+                                isCompacting = false,
+                                contextUsage = AgentContextUsageUi(null, null), showContextUsage = false,
+                                isStreaming = streaming.value, steerEnabled = steerEnabled.value,
+                                interactionSubmitting = submitting.value, queuedMessages = queuedMessages.value,
+                                reasoningEffort = ReasoningEffort.OFF, availableReasoningEfforts = emptyList(),
+                                pendingImages = emptyList(), pendingFileReferences = emptyList(),
+                                isEditingMessage = false, editHasLaterTurns = false, preserveFollowingMessages = false,
+                                onReasoningEffortChange = {}, onCompactContext = {}, canCompactContext = false,
+                                onSubmit = { submissions += it }, onInterruptAndSubmit = { longPressSubmissions += it },
+                                onSteerQueuedMessage = { queuedSteers += it }, onRecallQueuedMessage = { id, draft -> recalls += id to draft },
+                                onStop = {}, onAttachImage = {}, onRemoveImage = {},
+                                onAttachFiles = {}, onAttachFolder = {}, onAttachFilePath = {}, onRemoveFileReference = {},
+                                onCancelMessageEdit = {},
+                            )
                         }
                     }
                 }
