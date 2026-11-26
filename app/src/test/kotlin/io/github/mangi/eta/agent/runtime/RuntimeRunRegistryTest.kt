@@ -34,12 +34,10 @@ class RuntimeRunRegistryTest {
         a.interactionDraft = AgentOverlayInteractionDraft(supplementText = "草稿 A", supplementMode = true)
         a.overlayRequested = true
         a.capsuleExpanded = true
-        a.hasPresentedClarification = true
 
         assertEquals(AgentOverlayInteractionDraft.Empty, b.interactionDraft)
         assertFalse(b.overlayRequested)
         assertFalse(b.capsuleExpanded)
-        assertFalse(b.hasPresentedClarification)
         registry.finish(b.runId, b.session)
         assertEquals("草稿 A", a.interactionDraft.supplementText)
         assertTrue(a.overlayRequested)

@@ -84,7 +84,7 @@ class AgentOverlayVisibilityPolicyTest {
     }
 
     @Test
-    fun resultCardRequiresForegroundExecutionOrPresentedClarifyInBackground() {
+    fun resultCardRequiresForegroundExecutionWhileEtaIsInBackground() {
         assertFalse(AgentOverlayVisibilityPolicy.shouldShowResultCard(
             hasExecutedForegroundTool = true,
             appVisible = true,
@@ -96,17 +96,10 @@ class AgentOverlayVisibilityPolicyTest {
         assertFalse(AgentOverlayVisibilityPolicy.shouldShowResultCard(
             hasExecutedForegroundTool = false,
             appVisible = false,
-            hasPresentedClarification = false,
-        ))
-        assertTrue(AgentOverlayVisibilityPolicy.shouldShowResultCard(
-            hasExecutedForegroundTool = false,
-            appVisible = false,
-            hasPresentedClarification = true,
         ))
         assertFalse(AgentOverlayVisibilityPolicy.shouldShowResultCard(
             hasExecutedForegroundTool = false,
             appVisible = true,
-            hasPresentedClarification = true,
         ))
     }
 

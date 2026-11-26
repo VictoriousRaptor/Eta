@@ -1560,9 +1560,16 @@ internal class AgentAppState(
     fun steerQueuedMessage(id: String, requireActiveRun: Boolean = true) {
         if (!homeState.isConversationLoaded) return
         if (requireActiveRun) {
-            if (!homeState.isStreaming || homeState.isCompacting || !agentBooleanForUi(Prefs.Keys.AGENT_STEER_ENABLED)) return
+            if (!homeState.isStreaming || homeState.isCompacting || homeState.interactionSubmitting ||
+                !agentBooleanForUi(Prefs.Keys.AGENT_STEER_ENABLED)) return
             val queued = homeState.queuedMessages.firstOrNull { it.id == id } ?: return
-            if (queued.immediateInterrupt || queued.pendingImages.isNotEmpty()) return
+            if (queued.immediateInterrupt) return
+            if (queued.pendingImages.isNotEmpty()) {
+                val nextState = AgentMessageQueueReducer.promoteToQueueHead(homeState, id)
+                updateCurrentConversation(nextState, updateTimestamp = false)
+                Toast.makeText(appContext, R.string.chat_queue_steer_images_deferred, Toast.LENGTH_SHORT).show()
+                return
+            }
             val fileReferences = queued.pendingFileReferences.map { it.reference }
             if (
                 !AgentFileReferencePolicy.canSend(

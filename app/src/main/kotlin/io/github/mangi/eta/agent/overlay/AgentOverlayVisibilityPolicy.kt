@@ -15,9 +15,8 @@ internal object AgentOverlayVisibilityPolicy {
 
     fun shouldShowResultCard(
         hasExecutedForegroundTool: Boolean,
-        appVisible: Boolean = false,
-        hasPresentedClarification: Boolean = false,
-    ): Boolean = !appVisible && (hasExecutedForegroundTool || hasPresentedClarification)
+        appVisible: Boolean,
+    ): Boolean = !appVisible && hasExecutedForegroundTool
 
     fun shouldDismissEntrySurfaceFor(event: AgentEvent): Boolean = when (event) {
         is AgentEvent.UserInputRequested -> true

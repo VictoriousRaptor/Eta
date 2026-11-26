@@ -95,12 +95,15 @@ class AgentChatInputBarSteerTest {
     }
 
     @Test
-    fun queuedAttachmentsDisableSteerButKeepRecallAndIdleSend() = withInput { view, pump ->
+    fun queuedImagesCanMoveToFrontWhileRunningAndSendWhenIdle() = withInput { view, pump ->
         val image = PendingImageUi("image", "uri", "data", "image/png")
         queuedMessages.value = listOf(QueuedMessageUi("queued", "with image", pendingImages = listOf(image)))
         pump()
-        val flash = describedActions(view, view.context.getString(R.string.chat_steer_send)).single()
-        assertFalse(actionEnabled(flash))
+        val flash = describedActions(view, view.context.getString(R.string.chat_queue_move_to_front)).single()
+        assertTrue(actionEnabled(flash))
+        click(flash)
+        assertEquals(listOf("queued"), queuedSteers)
+        queuedSteers.clear()
         val preview = nodes(view).first { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text.contains("with image") } == true }
         click(preview)
         assertEquals(listOf("queued" to ""), recalls)

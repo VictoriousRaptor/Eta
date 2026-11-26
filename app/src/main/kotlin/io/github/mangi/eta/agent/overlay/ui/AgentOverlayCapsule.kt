@@ -70,7 +70,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -336,7 +335,6 @@ internal fun AgentOverlayCapsule(
                                     Column {
                                         AgentClarificationCard(
                                             modifier = Modifier
-                                                .keepScreenOn()
                                                 .fillMaxWidth()
                                                 .heightIn(max = cardMaxHeight),
                                             request = request,

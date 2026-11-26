@@ -303,7 +303,6 @@ internal class AgentRuntimeOverlayHost(
         val wm = windowManager ?: return
         val capsule = capsuleView ?: return
         val lp = capsuleParams ?: return
-        if (clarify) currentDisplayedRun()?.hasPresentedClarification = true
         val nextFlags = if (effectiveFocusable) {
             lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         } else {

@@ -636,7 +636,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             val guiState = guiControl.state.value
             val nextPending = if (guiState.ownerRunId == null && !guiState.userPaused) pendingInputRun() else null
             if (nextPending != null && nextPending !== run) {
-                run.hasPresentedClarification = false
                 applyGuiControlState(guiState)
                 return@post
             }
@@ -644,11 +643,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 it !== run && !it.session.isTerminal && it.overlayState.pendingUserInput != null
             } == true
             if (guiState.userPaused || (guiState.ownerRunId != null && guiState.ownerRunId != run.runId) ||
-                anotherRunNeedsInput) {
-                run.hasPresentedClarification = false
-                return@post
-            }
-            if (displayedRun !== run && lastGuiOwnerRunId != run.runId && !run.hasPresentedClarification) return@post
+                anotherRunNeedsInput) return@post
+            if (displayedRun !== run && lastGuiOwnerRunId != run.runId) return@post
             bindDisplayedRun(run)
             updateKeepScreenOn()
             runCatching { enterFinalState(finalState) }.onFailure { throwable ->
@@ -978,8 +974,16 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun ensureOverlayVisible() {
-        if (!MainActivity.isInForeground) overlayHost.showAmbient()
+        if (!MainActivity.isInForeground || canShowForegroundVirtualDisplay(displayedRun)) {
+            overlayHost.showAmbient()
+        } else {
+            removeAmbientWindows()
+        }
     }
+
+    private fun canShowForegroundVirtualDisplay(run: RuntimeRunRegistry.Run?): Boolean =
+        overlayHost.virtualDisplayActive && run != null && guiControl.state.value.ownerRunId == run.runId &&
+            runs.contains(run) && !run.session.isTerminal && run.entrySurfaceReady && run.overlayState.pendingUserInput == null
 
     private fun updateKeepScreenOn() {
         val enabled = !destroyed &&
@@ -1180,13 +1184,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun enterFinalState(finalState: AgentOverlayState) {
         val run = displayedRun
-        val clarifyPresented = run?.hasPresentedClarification == true
         overlayHost.overlayState = finalState
-        run?.hasPresentedClarification = false
         if (AgentOverlayVisibilityPolicy.shouldShowResultCard(
                 hasExecutedForegroundTool = run?.hasExecutedForegroundTool == true,
                 appVisible = MainActivity.isInForeground,
-                hasPresentedClarification = clarifyPresented,
             )) {
             overlayHost.setExpansion(false)
             removeAmbientWindows()
@@ -1200,15 +1201,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun handleAppVisibilityChanged(isVisible: Boolean) {
         if (destroyed) return
-        if (isVisible) {
+        val guiState = guiControl.state.value
+        val owner = guiState.ownerRunId?.let(runs::get)
+        if (isVisible && !canShowForegroundVirtualDisplay(owner)) {
             val displayed = displayedRun
             if (displayed != null && displayed.session.isTerminal) dismissAndStop()
             else removeOverlayWindows()
             publishExecutionState()
             return
         }
-        val guiState = guiControl.state.value
-        val owner = guiState.ownerRunId?.let(runs::get)
         val run = owner ?: if (!guiState.userPaused) pendingInputRun() else null
         if (run != null && !run.session.isTerminal && run.entrySurfaceReady &&
             (run.overlayRequested || run.overlayState.pendingUserInput != null)

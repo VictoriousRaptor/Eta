@@ -273,8 +273,9 @@ private fun QueuedMessageItemActions(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (!item.immediateInterrupt) {
-            val hasSteerContent = item.content.isNotBlank() || item.pendingFileReferences.isNotEmpty()
-            val enabled = !isStreaming || (steerEnabled && hasSteerContent && item.pendingImages.isEmpty())
+            val hasImages = item.pendingImages.isNotEmpty()
+            val hasContent = hasImages || item.content.isNotBlank() || item.pendingFileReferences.isNotEmpty()
+            val enabled = !isStreaming || (steerEnabled && hasContent)
             IconButton(
                 onClick = onSteer,
                 enabled = enabled,
@@ -283,7 +284,11 @@ private fun QueuedMessageItemActions(
             ) {
                 Icon(
                     imageVector = if (isStreaming) Icons.Rounded.Bolt else Icons.Rounded.ArrowUpward,
-                    contentDescription = stringResource(if (isStreaming) R.string.chat_steer_send else R.string.chat_send),
+                    contentDescription = stringResource(when {
+                        !isStreaming -> R.string.chat_send
+                        hasImages -> R.string.chat_queue_move_to_front
+                        else -> R.string.chat_steer_send
+                    }),
                     modifier = Modifier.size(15.dp),
                     tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

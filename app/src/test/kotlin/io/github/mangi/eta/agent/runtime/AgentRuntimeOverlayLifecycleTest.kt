@@ -182,7 +182,7 @@ class AgentRuntimeOverlayLifecycleTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun virtualDisplayStageRestoresAfterClarificationAndStaysHiddenInEta() = withRecomposerPolicy { pump ->
+    fun foregroundVirtualDisplayKeepsItsStageAndHandsClarificationToChat() = withRecomposerPolicy { pump ->
         @Suppress("UNCHECKED_CAST")
         val virtualDisplay = hostField("virtualDisplayState") as MutableState<VirtualDisplaySnapshot>
         virtualDisplay.value = VirtualDisplaySnapshot(active = true, displayId = 2)
@@ -211,12 +211,28 @@ class AgentRuntimeOverlayLifecycleTest {
 
         setForeground(true)
         pump()
+        assertSame(params, hostField("capsuleParams"))
+        val otherRun = run("other-question")
+        event(otherRun, AgentEvent.UserInputRequested(waiting("other").pendingUserInput!!))
+        pump()
+        assertSame(run, field("displayedRun"))
+        assertSame(params, hostField("capsuleParams"))
+
+        val foregroundRequest = waiting("foreground-question").pendingUserInput!!
+        event(run, AgentEvent.UserInputRequested(foregroundRequest))
+        pump()
         assertNull(hostField("capsuleView"))
-        setForeground(false)
+        event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(foregroundRequest.id, mapOf("q" to "答案"))))
         pump()
         assertEquals(dp(524), (hostField("capsuleParams") as WindowManager.LayoutParams).height)
         assertTrue(registry.contains(run))
         control.close()
+        pump()
+        assertNull(hostField("capsuleView"))
+        setForeground(false)
+        pump()
+        assertSame(otherRun, field("displayedRun"))
+        assertNotNull(hostField("capsuleView"))
     }
 
     @Test
@@ -282,7 +298,6 @@ class AgentRuntimeOverlayLifecycleTest {
         assertNull(hostField("resultCardView"))
         assertTrue(expanded().value)
         assertEquals(0, (hostField("capsuleParams") as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-        assertTrue(run.hasPresentedClarification)
     }
 
     @Test
@@ -328,21 +343,21 @@ class AgentRuntimeOverlayLifecycleTest {
     }
 
     @Test
-    fun backgroundClarificationShowsResultCardForSuccessAndFailure() = withRecomposerPolicy { pump ->
+    fun backgroundClarificationAloneDoesNotShowResultCardOnSuccessOrFailure() = withRecomposerPolicy { pump ->
         for (ok in listOf(true, false)) {
             val run = run("clarify-$ok")
-            run.overlayState = waiting("request-$ok")
-            present(run)
-            invoke("ensureOverlayVisible")
+            val request = waiting("request-$ok").pendingUserInput!!
+            event(run, AgentEvent.UserInputRequested(request))
             pump()
-            assertTrue(run.hasPresentedClarification)
+            assertNotNull(hostField("capsuleView"))
+            event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
+            pump()
             complete(run, ok)
             pump()
-            assertNotNull(hostField("resultCardView"))
+            assertNull(hostField("resultCardView"))
             assertNull(run.overlayState.pendingUserInput)
             assertEquals(AgentOverlayInteractionDraft.Empty, run.interactionDraft)
             assertFalse(run.overlayRequested)
-            invoke("dismissAndStop")
         }
     }
 
@@ -449,7 +464,6 @@ class AgentRuntimeOverlayLifecycleTest {
         event(run, AgentEvent.UserInputRequested(request))
         pump()
         assertNull(hostField("capsuleView"))
-        assertFalse(run.hasPresentedClarification)
         event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
         pump()
         setForeground(false)
@@ -496,9 +510,12 @@ class AgentRuntimeOverlayLifecycleTest {
     }
 
     @Test
-    fun clarifyOnlyResultCardCanBeDismissedWithoutGuiOwnershipHistory() = withRecomposerPolicy { pump ->
+    fun foregroundOperationAfterClarificationStillShowsDismissibleResultCard() = withRecomposerPolicy { pump ->
         val run = run("clarify-result")
-        event(run, AgentEvent.UserInputRequested(waiting("request").pendingUserInput!!))
+        val request = waiting("request").pendingUserInput!!
+        event(run, AgentEvent.UserInputRequested(request))
+        event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
+        event(run, AgentEvent.ToolFinished(1, "alarm", "set_alarm", "完成", 0, 0, success = true))
         pump()
         complete(run, true)
         pump()
@@ -519,7 +536,6 @@ class AgentRuntimeOverlayLifecycleTest {
         assertNull(gui.state.value.ownerRunId)
         assertSame(run, field("displayedRun"))
         assertNotNull(hostField("capsuleView"))
-        assertTrue(run.hasPresentedClarification)
     }
 
     @Test
@@ -559,7 +575,6 @@ class AgentRuntimeOverlayLifecycleTest {
         pump()
         val other = run("other")
         other.overlayState = waiting("other-request")
-        other.hasPresentedClarification = true
         complete(other, true)
         pump()
         assertSame(owner, field("displayedRun"))
