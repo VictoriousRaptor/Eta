@@ -38,9 +38,11 @@ class AgentExecutionServiceTest {
             val notification = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
             assertEquals(Build.VERSION.SDK_INT >= 36, notification.extras.getBoolean("android.requestPromotedOngoing"))
             if (Build.VERSION.SDK_INT >= 36) {
-                assertEquals(Notification.BigTextStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+                assertEquals(Notification.ProgressStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
                 assertEquals(context.getString(R.string.overlay_reasoning), notification.extras.getString("android.shortCriticalText"))
                 assertNull(notification.getLargeIcon())
+            } else {
+                assertNull(notification.extras.getString(Notification.EXTRA_TEMPLATE))
             }
 
             AgentExecutionService.updateRunStatus(context, null, activeRunCount = 0)
@@ -73,8 +75,8 @@ class AgentExecutionServiceTest {
     }
 
     @Test
-    @Config(sdk = [36])
-    fun liveUpdateUsesMinimalBigTextWithChronometerAndTargetConversationIntent() {
+    @Config(sdk = [36, 37])
+    fun liveUpdateUsesIndeterminateProgressWithChronometerAndTargetConversationIntent() {
         val context = RuntimeEnvironment.getApplication()
         val leaseId = "test:title-run"
         assertTrue(AgentExecutionService.acquire(context, leaseId) {})
@@ -89,7 +91,10 @@ class AgentExecutionServiceTest {
         val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
         try {
             val notification = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
-            assertEquals(Notification.BigTextStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+            assertEquals(Notification.ProgressStyle::class.java.name, notification.extras.getString(Notification.EXTRA_TEMPLATE))
+            assertEquals(Notification.CATEGORY_PROGRESS, notification.category)
+            assertTrue(notification.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE))
+            assertTrue(notification.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
             assertEquals(context.getString(R.string.tool_tap_element), notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
             assertNull(notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
             assertNull(notification.getLargeIcon())

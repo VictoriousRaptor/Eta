@@ -65,6 +65,8 @@ class AgentRunNotificationTest {
         assertFalse(failed.extras.toString().contains("private"))
         assertFalse(chat.extras.toString().contains("private"))
         assertEquals(Notification.VISIBILITY_PRIVATE, chat.visibility)
+        assertFalse(chat.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
+        assertTrue(chat.flags and Notification.FLAG_ONGOING_EVENT == 0)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.getNotificationChannel(chat.channelId).importance)
         for ((id, notification) in listOf("chat" to chat, "compact" to compact)) {
             val intent = shadowOf(notification.contentIntent).savedIntent

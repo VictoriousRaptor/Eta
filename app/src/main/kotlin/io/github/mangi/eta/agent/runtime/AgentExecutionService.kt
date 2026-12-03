@@ -143,7 +143,8 @@ internal class AgentExecutionService : Service() {
         // GUI 运行或虚拟屏微缩镜显示期间退回普通前台通知，避免顶部同时出现两个胶囊冲突。
         if (status != null && !suppressLiveUpdate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             builder
-                .setStyle(Notification.BigTextStyle().bigText(""))
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setStyle(Notification.ProgressStyle().setProgressIndeterminate(true))
                 .setShortCriticalText(status.shortText())
             if (startedAtSnapshot > 0L) {
                 builder
@@ -151,8 +152,12 @@ internal class AgentExecutionService : Service() {
                     .setShowWhen(true)
                     .setUsesChronometer(true)
             }
-            // 请求方法从 API 36.1 才公开；标准 extra 也可供支持该协议的 API 36 系统读取。
-            builder.extras.putBoolean("android.requestPromotedOngoing", true)
+            if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) {
+                builder.setRequestPromotedOngoing(true)
+            } else {
+                // 在 API 36 上保留标准提升标记，供已实现 Live Updates 的固件读取。
+                builder.extras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+            }
         } else if (status != null) {
             builder.setContentText(resources.getQuantityString(R.plurals.execution_summary, taskCount, taskCount))
         }
