@@ -1100,6 +1100,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             ?.takeIf { it.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
             ?.let { item -> AgentExternalArchivePayload.from(item.payload)?.conversationKey?.let { item.source to it } }
         val guiOverlayActive = overlayHost.isCapsuleVisible ||
+            overlayHost.isResultCardVisible ||
             (owner != null && !owner.session.isTerminal) ||
             overlayHost.virtualDisplayActive
         AgentExecutionService.updateRunStatus(
@@ -1188,8 +1189,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             )) {
             overlayHost.setExpansion(false)
             removeAmbientWindows()
-            publishExecutionState()
-            if (!overlayHost.showResultCard()) dismissAndStop()
+            if (overlayHost.showResultCard()) publishExecutionState()
+            else dismissAndStop()
             mainHandler.removeCallbacksAndMessages(hideToken)
         } else {
             dismissAndStop()
@@ -1230,6 +1231,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // stopSelf 不会销毁仍被客户端绑定的服务；窗口关闭后释放已显示的运行。
         displayedRun = null
         removeOverlayWindows()
+        publishExecutionState()
         if (runs.all().isEmpty() && !guiControl.state.value.userPaused) {
             VirtualDisplayController.release(this)
             stopSelf()

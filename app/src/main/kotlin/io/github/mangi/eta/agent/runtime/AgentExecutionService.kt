@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.annotation.MainThread
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.localizedText
@@ -194,7 +195,9 @@ internal class AgentExecutionService : Service() {
         /**
          * Agent run 的当前状态，供通知与状态栏胶囊展示；null 表示没有 Agent run 在跑。
          * 只在离散展示字段变化时刷新通知，避免流式事件把通知更新频率推到系统限流。
+         * 在主线程同步更新，避免结果卡显示后应用旧的流体云状态。
          */
+        @MainThread
         fun updateRunStatus(
             context: Context,
             status: AgentOverlayStatus?,
@@ -205,21 +208,19 @@ internal class AgentExecutionService : Service() {
             startedAtEpochMs: Long = 0L,
             suppressLiveUpdate: Boolean = false,
         ) {
-            mainHandler.post {
-                runStatus = status
-                this.activeRunCount = activeRunCount
-                currentConversationId = conversationId
-                currentArchivedSource = archivedSource
-                currentArchivedKey = archivedKey
-                currentStartedAtEpochMs = startedAtEpochMs
-                this.suppressLiveUpdate = suppressLiveUpdate
-                val count = if (activeRunCount > 0) activeRunCount else leases.count()
-                val headline = executionHeadline(context, status, count)
-                val signature = "$headline|$conversationId|$archivedSource|$archivedKey|$count|${status != null}|$suppressLiveUpdate"
-                if (signature == publishedSignature) return@post
-                publishedSignature = signature
-                instance?.takeIf { it.foregroundActive }?.refreshNotification()
-            }
+            runStatus = status
+            this.activeRunCount = activeRunCount
+            currentConversationId = conversationId
+            currentArchivedSource = archivedSource
+            currentArchivedKey = archivedKey
+            currentStartedAtEpochMs = startedAtEpochMs
+            this.suppressLiveUpdate = suppressLiveUpdate
+            val count = if (activeRunCount > 0) activeRunCount else leases.count()
+            val headline = executionHeadline(context, status, count)
+            val signature = "$headline|$conversationId|$archivedSource|$archivedKey|$count|${status != null}|$suppressLiveUpdate"
+            if (signature == publishedSignature) return
+            publishedSignature = signature
+            instance?.takeIf { it.foregroundActive }?.refreshNotification()
         }
 
         private fun executionHeadline(

@@ -529,6 +529,32 @@ class AgentRuntimeOverlayLifecycleTest {
     }
 
     @Test
+    fun resultCardSuppressesLiveUpdateUntilDismissed() = withRecomposerPolicy { pump ->
+        val completed = run("gui-result").apply { hasExecutedForegroundTool = true }
+        val background = run("background")
+        val suppression = AgentExecutionService::class.java.getDeclaredField("suppressLiveUpdate")
+            .apply { isAccessible = true }
+        present(completed)
+        invoke("publishExecutionState")
+        ShadowLooper.idleMainLooper()
+        assertFalse(suppression.getBoolean(null))
+
+        complete(completed, true)
+        pump()
+        assertNotNull(hostField("resultCardView"))
+        assertTrue(suppression.getBoolean(null))
+        invoke("publishExecutionState")
+        ShadowLooper.idleMainLooper()
+        assertTrue(suppression.getBoolean(null))
+
+        invoke("dismissResult", RuntimeRunRegistry.Run::class.java to completed)
+        pump()
+        assertNull(hostField("resultCardView"))
+        assertFalse(suppression.getBoolean(null))
+        assertTrue(registry.contains(background))
+    }
+
+    @Test
     fun clarificationCanDisplayWithoutAcquiringGuiControl() = withRecomposerPolicy { pump ->
         val run = run("clarify")
         event(run, AgentEvent.UserInputRequested(waiting("request").pendingUserInput!!))

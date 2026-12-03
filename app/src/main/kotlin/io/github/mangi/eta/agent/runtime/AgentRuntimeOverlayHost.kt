@@ -117,6 +117,9 @@ internal class AgentRuntimeOverlayHost(
     val isCapsuleVisible: Boolean
         get() = capsuleView != null
 
+    val isResultCardVisible: Boolean
+        get() = resultCardView != null
+
     fun attach() {
         AgentOverlayClearance.attach(clearanceHost)
     }
