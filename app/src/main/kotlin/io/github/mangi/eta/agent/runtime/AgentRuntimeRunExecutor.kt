@@ -496,7 +496,7 @@ internal class AgentRuntimeRunExecutor(
             cancelled = runController.isCancelled || throwable is AgentRunCancelledException
             val modelFailure = throwable as? AgentModelExecutionException
             val message = if (cancelled) {
-                AppStrings.get(R.string.runtime_err_stopped, "已停止")
+                runController.interruptionReason ?: AppStrings.get(R.string.runtime_err_stopped, "已停止")
             } else {
                 throwable.message ?: throwable.javaClass.simpleName
             }

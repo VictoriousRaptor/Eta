@@ -48,7 +48,20 @@ class AgentBrowserActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        startedInstances++
+    }
+
+    override fun onStop() {
+        startedInstances--
+        super.onStop()
+    }
+
     companion object {
+        private var startedInstances = 0
+        internal val isInForeground: Boolean get() = startedInstances > 0
+
         private const val EXTRA_SESSION_KEY = "io.github.mangi.eta.extra.BROWSER_SESSION_KEY"
 
         fun createIntent(context: Context, sessionKey: String): Intent {

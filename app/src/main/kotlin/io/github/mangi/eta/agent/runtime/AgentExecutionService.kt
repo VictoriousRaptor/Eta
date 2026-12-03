@@ -227,15 +227,18 @@ internal class AgentExecutionService : Service() {
             return if (taskCount > 1) "$statusLabel · $taskCount" else statusLabel
         }
 
+        fun preparationLeaseId(runId: String): String = "prepare:$runId"
+
         /** 必须从有效的用户入口取得引用，再创建会话或子进程；失败时调用方不启动任务。 */
         fun acquire(
             context: Context,
             id: String,
             allowBoundFallback: Boolean = false,
+            onInterrupted: (() -> Unit)? = null,
             onStop: () -> Unit,
         ): Boolean {
             if (instance?.startRejected == true) return false
-            if (!leases.acquire(id, allowBoundFallback, onStop)) return true
+            if (!leases.acquire(id, allowBoundFallback, onInterrupted, onStop)) return true
             return try {
                 context.applicationContext.startForegroundService(Intent(context, AgentExecutionService::class.java))
                 true

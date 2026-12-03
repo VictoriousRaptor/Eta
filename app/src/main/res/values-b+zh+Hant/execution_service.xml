@@ -10,6 +10,11 @@
     <string name="execution_action_stop">停止</string>
     <string name="execution_chip_running">操作中</string>
     <string name="execution_chip_answering">回答中</string>
+    <string name="execution_results_channel">執行結果</string>
+    <string name="execution_model_completed">模型執行已完成</string>
+    <string name="execution_conversation_completed">對話回覆已完成</string>
+    <string name="execution_run_interrupted">執行意外中斷</string>
+    <string name="execution_result_open_hint">輕觸以在 Eta 中查看</string>
     <string name="execution_bg_cmd_channel">背景指令結果</string>
     <string name="execution_bg_cmd_completed">背景指令已完成</string>
     <string name="execution_bg_cmd_timed_out">背景指令已逾時</string>

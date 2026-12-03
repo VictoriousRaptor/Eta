@@ -28,13 +28,13 @@ class ExecutionLeaseRegistryTest {
         val registry = ExecutionLeaseRegistry()
         val stopped = mutableListOf<String>()
         registry.acquire("root-run", allowBoundFallback = true) { stopped += "root" }
-        registry.acquire("user-run") { stopped += "user" }
+        registry.acquire("user-run", onInterrupted = { stopped += "interrupted" }) { stopped += "user" }
         registry.drain(startFailed = true).forEach { it() }
-        assertEquals(listOf("user"), stopped)
+        assertEquals(listOf("interrupted"), stopped)
         assertEquals(0, registry.count())
         registry.acquire("root-run", allowBoundFallback = true) { stopped += "root" }
         registry.drain().forEach { it() }
-        assertEquals(listOf("user", "root"), stopped)
+        assertEquals(listOf("interrupted", "root"), stopped)
     }
 
     @Test

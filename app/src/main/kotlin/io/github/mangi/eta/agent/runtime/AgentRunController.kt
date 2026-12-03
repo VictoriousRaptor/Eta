@@ -13,6 +13,9 @@ internal class AgentRunController {
 
     @Volatile
     private var cancelled = false
+    @Volatile
+    var interruptionReason: String? = null
+        private set
 
     val isCancelled: Boolean
         get() = cancelled
@@ -30,8 +33,9 @@ internal class AgentRunController {
     val isPaused: Boolean
         get() = paused
 
-    fun cancel() {
+    fun cancel(interruptionReason: String? = null) {
         lock.withLock {
+            if (!cancelled) this.interruptionReason = interruptionReason
             cancelled = true
             acceptingSteering = false
             steeringMessages.clear()

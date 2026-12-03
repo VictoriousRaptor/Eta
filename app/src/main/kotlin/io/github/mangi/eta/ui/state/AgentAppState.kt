@@ -2245,7 +2245,7 @@ internal class AgentAppState(
         }
         runStore.observe(runId, preparationJob)
         if (!RootAccess.isGranted) {
-            val leaseId = "prepare:$runId"
+            val leaseId = AgentExecutionService.preparationLeaseId(runId)
             val acquired = AgentExecutionService.acquire(appContext, leaseId) {
                 scope.launch(Dispatchers.Main.immediate) {
                     if (runId in runStore.observedRunIds) stopRun(runId)

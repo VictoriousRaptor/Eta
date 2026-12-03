@@ -937,6 +937,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         @Volatile
         private var activeService: EtaAssistantOverlayService? = null
 
+        internal fun isWindowVisible(): Boolean = activeService?.windowView?.isShown == true
+
         fun hasFreshVisibleEntry(nowUptimeMs: Long = SystemClock.uptimeMillis()): Boolean =
             activeService?.isFreshVisibleEntry(nowUptimeMs) == true
 

@@ -197,7 +197,7 @@ internal class AgentRuntimeSession(
                 operation = operation,
             )
         }
-        controller.cancel()
+        controller.cancel(reason)
         beforeTerminalPublish(result)
         lock.withLock {
             subscribers.forEach { it.resultSink(result) }

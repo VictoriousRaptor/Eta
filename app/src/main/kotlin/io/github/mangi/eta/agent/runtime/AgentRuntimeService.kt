@@ -168,9 +168,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         setKeepScreenOn(false)
         runs.all().forEach { run ->
             run.releaseIncoming()
-            run.session.cancel(
+            val controller = run.session.controller
+            val reason = if (controller.isCancelled) {
+                controller.interruptionReason ?: AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR)
+            } else {
                 AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime 服务已停止")
-            )
+            }
+            run.session.cancel(reason)
         }
         displayedRun = null
         serviceScope.cancel()
@@ -402,9 +406,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 operation = request.operation,
                 eventSink = { event -> sendEventTo(replyTo, event) },
                 resultSink = { result -> sendResultTo(replyTo, result) },
-                beforeTerminalPublish = {
+                beforeTerminalPublish = { result ->
                     runs.finish(request.runId, session)?.releaseIncoming()
                     AgentExecutionService.release("run:${request.runId}")
+                    if (!isStoppedError(result.error) && request.handoff?.source != AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE) {
+                        val context = applicationContext
+                        // 服务销毁可能早于外部会话归档，优先打开可用的 Eta 界面。
+                        val handoff = request.handoff?.takeUnless {
+                            destroyed && !result.ok && it.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE
+                        }
+                        context.mainExecutor.execute { AgentRunNotification.show(context, handoff, result) }
+                    }
                     mainHandler.post {
                         if (!destroyed) {
                             publishExecutionState()
@@ -465,6 +477,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             val allowBoundFallback = RootAccess.isGranted
             val executionHeld = AgentExecutionService.acquire(
                 this, "run:${request.runId}", allowBoundFallback = allowBoundFallback,
+                onInterrupted = {
+                    mainHandler.post { cancelRun(request.runId, getString(R.string.execution_run_interrupted)) }
+                },
             ) { mainHandler.post { cancelRun(request.runId) } }
             if (!executionHeld && !allowBoundFallback) {
                 failBeforeExecution(
@@ -475,6 +490,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     ),
                 )
                 return null
+            }
+            if (request.handoff?.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE) {
+                // 运行租约已接管，准备租约无需再向同一任务发送停止请求。
+                AgentExecutionService.release(AgentExecutionService.preparationLeaseId(request.runId))
             }
         }
         admission.replacedRuns.forEach { cancelRun(it.runId) }
@@ -621,7 +640,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     pendingUserInput = null,
                 )
             } else {
-                val stopped = run.session.controller.isCancelled || isStoppedError(result.error)
+                val stopped = isStoppedError(result.error)
                 AgentOverlayState(
                     phase = AgentOverlayPhase.FAILED,
                     status = if (stopped) AgentOverlayStatus.Stopped else AgentOverlayStatus.RunFailed,
@@ -875,20 +894,20 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         cancelRun(runId)
     }
 
-    private fun cancelRun(runId: String) {
+    private fun cancelRun(runId: String, interruptionReason: String? = null) {
         if (runId.isBlank()) return
         val run = runs.get(runId) ?: return
+        val session = run.session
         if (run.preparing) {
-            run.session.controller.cancel()
+            session.controller.cancel(interruptionReason)
             failBeforeExecution(
                 run,
-                AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR),
+                session.controller.interruptionReason ?: AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR),
             )
             return
         }
-        val session = run.session
         if (!session.isTerminal) {
-            session.controller.cancel()
+            session.controller.cancel(interruptionReason)
             run.overlayState = run.overlayState.copy(status = AgentOverlayStatus.Stopping)
             if (displayedRun === run && !guiControl.state.value.userPaused) overlayHost.overlayState = run.overlayState
             updateKeepScreenOn()
@@ -1127,29 +1146,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun openEtaFromResult(run: RuntimeRunRegistry.Run?) {
-        val handoff = run?.request?.handoff
-        val conversationId = handoff
-            ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
-            ?.let { AgentUiHandoffPayload.from(it.payload).conversationId }
-            ?.takeIf(String::isNotBlank)
-        val archive = handoff
-            ?.takeIf { it.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
-            ?.let { item -> AgentExternalArchivePayload.from(item.payload)?.conversationKey?.let { item.source to it } }
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .apply {
-                when {
-                    conversationId != null -> {
-                        action = MainActivity.ACTION_OPEN_CONVERSATION_ID
-                        putExtra(MainActivity.EXTRA_CONVERSATION_ID, conversationId)
-                    }
-                    archive != null -> {
-                        action = MainActivity.ACTION_OPEN_ARCHIVED_CONVERSATION
-                        putExtra(MainActivity.EXTRA_HANDOFF_SOURCE, archive.first)
-                        putExtra(MainActivity.EXTRA_CONVERSATION_KEY, archive.second)
-                    }
-                }
-            }
+        val intent = agentRunOpenIntent(this, run?.request?.handoff)
         val options = ActivityOptions.makeBasic().apply {
             pendingIntentBackgroundActivityStartMode = conversationHandoffStartMode()
         }

@@ -2,14 +2,24 @@ package io.github.mangi.eta.agent.runtime
 
 /** 用户任务的运行引用；通知停止只消费这里登记的任务，不接管 Root daemon。 */
 internal class ExecutionLeaseRegistry {
-    private data class Lease(val owner: Long?, val allowBoundFallback: Boolean, val onStop: () -> Unit)
+    private data class Lease(
+        val owner: Long?,
+        val allowBoundFallback: Boolean,
+        val onStop: () -> Unit,
+        val onInterrupted: () -> Unit,
+    )
     private val leases = linkedMapOf<String, Lease>()
     private var activeOwner: Long? = null
 
-    @Synchronized fun acquire(id: String, allowBoundFallback: Boolean = false, onStop: () -> Unit): Boolean {
+    @Synchronized fun acquire(
+        id: String,
+        allowBoundFallback: Boolean = false,
+        onInterrupted: (() -> Unit)? = null,
+        onStop: () -> Unit,
+    ): Boolean {
         require(id.isNotBlank())
         if (id in leases) return false
-        leases[id] = Lease(activeOwner, allowBoundFallback, onStop)
+        leases[id] = Lease(activeOwner, allowBoundFallback, onStop, onInterrupted ?: onStop)
         return true
     }
 
@@ -32,11 +42,11 @@ internal class ExecutionLeaseRegistry {
         if (activeOwner == owner) activeOwner = null
         val owned = leases.filterValues { it.owner == owner }
         owned.keys.forEach(leases::remove)
-        return owned.values.map { it.onStop }
+        return owned.values.map { it.onInterrupted }
     }
 
     @Synchronized fun drain(startFailed: Boolean = false): List<() -> Unit> = leases.values
         .filterNot { startFailed && it.allowBoundFallback }
-        .map { it.onStop }
+        .map { if (startFailed) it.onInterrupted else it.onStop }
         .also { leases.clear() }
 }
