@@ -539,14 +539,15 @@ class AgentRuntimeOverlayLifecycleTest {
         ShadowLooper.idleMainLooper()
         assertFalse(suppression.getBoolean(null))
 
-        completed.finishing = true
-        invoke("publishExecutionState")
+        invoke("requestStop", String::class.java to completed.runId)
+        assertTrue(completed.session.controller.isCancelled)
         assertTrue(suppression.getBoolean(null))
         assertNull(hostField("resultCardView"))
 
-        complete(completed, true)
+        complete(completed, false)
         pump()
-        assertNotNull(hostField("resultCardView"))
+        val card = hostField("resultCardView") as View
+        assertTrue(card.isAttachedToWindow)
         assertFalse(completed.finishing)
         assertTrue(suppression.getBoolean(null))
         invoke("publishExecutionState")
@@ -554,7 +555,7 @@ class AgentRuntimeOverlayLifecycleTest {
         assertTrue(suppression.getBoolean(null))
 
         invoke("dismissResult", RuntimeRunRegistry.Run::class.java to completed)
-        pump()
+        assertFalse(card.isAttachedToWindow)
         assertNull(hostField("resultCardView"))
         assertFalse(suppression.getBoolean(null))
         assertTrue(registry.contains(background))

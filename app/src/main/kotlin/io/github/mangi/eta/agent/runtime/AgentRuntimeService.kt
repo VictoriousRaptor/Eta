@@ -916,6 +916,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             return
         }
         if (!session.isTerminal) {
+            run.finishing = true
             session.controller.cancel(interruptionReason)
             run.overlayState = run.overlayState.copy(status = AgentOverlayStatus.Stopping)
             if (displayedRun === run && !guiControl.state.value.userPaused) overlayHost.overlayState = run.overlayState

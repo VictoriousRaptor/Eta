@@ -337,7 +337,8 @@ internal class AgentRuntimeOverlayHost(
         capsuleYielded.value = false
         capsuleView?.keepScreenOn = false
         unregisterResultCardBack()
-        resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        // 等结果卡脱离窗口后，运行服务才能重新申请流体云。
+        resultCardView?.let { view -> runCatching { windowManager?.removeViewImmediate(view) } }
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
         resultCardView = null
