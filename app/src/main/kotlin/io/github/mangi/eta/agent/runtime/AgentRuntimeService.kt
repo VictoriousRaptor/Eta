@@ -554,8 +554,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 handleAcceptedRunEvent(run, event, entrySurfaceReady)
             },
             persistArtifacts = ::persistRunArtifacts,
+            onFinishing = { run.finishing = true },
         ).execute(run.session, run.request)
-        if (!outcome.shouldUpdateHost) return
+        if (!outcome.shouldUpdateHost) {
+            run.finishing = false
+            return
+        }
         postTerminalOverlay(
             run = run,
             result = outcome.result,
@@ -632,44 +636,49 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     ) {
         mainHandler.post {
             if (destroyed) return@post
-            val finalState = if (result.ok) {
-                run.overlayState.copy(
-                    phase = AgentOverlayPhase.FINISHED,
-                    status = AgentOverlayStatus.ResultReady,
-                    detailText = result.content.trim().ifBlank { run.overlayState.detailText },
-                    pendingUserInput = null,
-                )
-            } else {
-                val stopped = isStoppedError(result.error)
-                AgentOverlayState(
-                    phase = AgentOverlayPhase.FAILED,
-                    status = if (stopped) AgentOverlayStatus.Stopped else AgentOverlayStatus.RunFailed,
-                    detailText = if (stopped) AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR) else result.error.orEmpty(),
-                )
-            }
-            run.overlayState = finalState
-            run.interactionDraft = AgentOverlayInteractionDraft.Empty
-            run.overlayRequested = false
-            run.capsuleExpanded = false
-            run.capsuleExpandedBeforeClarification = null
-            val guiState = guiControl.state.value
-            val nextPending = if (guiState.ownerRunId == null && !guiState.userPaused) pendingInputRun() else null
-            if (nextPending != null && nextPending !== run) {
-                applyGuiControlState(guiState)
-                return@post
-            }
-            val anotherRunNeedsInput = displayedRun?.let {
-                it !== run && !it.session.isTerminal && it.overlayState.pendingUserInput != null
-            } == true
-            if (guiState.userPaused || (guiState.ownerRunId != null && guiState.ownerRunId != run.runId) ||
-                anotherRunNeedsInput) return@post
-            if (displayedRun !== run && lastGuiOwnerRunId != run.runId) return@post
-            bindDisplayedRun(run)
-            updateKeepScreenOn()
-            runCatching { enterFinalState(finalState) }.onFailure { throwable ->
-                AndroidAgentLogger.warnThrottled("runtime_terminal_overlay_failed") {
-                    "Agent runtime terminal overlay failed: type=${throwable.safeLogType()}"
+            try {
+                val finalState = if (result.ok) {
+                    run.overlayState.copy(
+                        phase = AgentOverlayPhase.FINISHED,
+                        status = AgentOverlayStatus.ResultReady,
+                        detailText = result.content.trim().ifBlank { run.overlayState.detailText },
+                        pendingUserInput = null,
+                    )
+                } else {
+                    val stopped = isStoppedError(result.error)
+                    AgentOverlayState(
+                        phase = AgentOverlayPhase.FAILED,
+                        status = if (stopped) AgentOverlayStatus.Stopped else AgentOverlayStatus.RunFailed,
+                        detailText = if (stopped) AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR) else result.error.orEmpty(),
+                    )
                 }
+                run.overlayState = finalState
+                run.interactionDraft = AgentOverlayInteractionDraft.Empty
+                run.overlayRequested = false
+                run.capsuleExpanded = false
+                run.capsuleExpandedBeforeClarification = null
+                val guiState = guiControl.state.value
+                val nextPending = if (guiState.ownerRunId == null && !guiState.userPaused) pendingInputRun() else null
+                if (nextPending != null && nextPending !== run) {
+                    applyGuiControlState(guiState)
+                    return@post
+                }
+                val anotherRunNeedsInput = displayedRun?.let {
+                    it !== run && !it.session.isTerminal && it.overlayState.pendingUserInput != null
+                } == true
+                if (guiState.userPaused || (guiState.ownerRunId != null && guiState.ownerRunId != run.runId) ||
+                    anotherRunNeedsInput) return@post
+                if (displayedRun !== run && lastGuiOwnerRunId != run.runId) return@post
+                bindDisplayedRun(run)
+                updateKeepScreenOn()
+                runCatching { enterFinalState(finalState) }.onFailure { throwable ->
+                    AndroidAgentLogger.warnThrottled("runtime_terminal_overlay_failed") {
+                        "Agent runtime terminal overlay failed: type=${throwable.safeLogType()}"
+                    }
+                }
+            } finally {
+                run.finishing = false
+                publishExecutionState()
             }
         }
     }
@@ -1099,8 +1108,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val archive = handoff
             ?.takeIf { it.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
             ?.let { item -> AgentExternalArchivePayload.from(item.payload)?.conversationKey?.let { item.source to it } }
+        val resultCardPending = displayedRun?.let { it.finishing && shouldShowResultCard(it) } == true
         val guiOverlayActive = overlayHost.isCapsuleVisible ||
             overlayHost.isResultCardVisible ||
+            resultCardPending ||
             (owner != null && !owner.session.isTerminal) ||
             overlayHost.virtualDisplayActive
         AgentExecutionService.updateRunStatus(
@@ -1180,17 +1191,19 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         applyGuiControlState(guiState)
     }
 
+    private fun shouldShowResultCard(run: RuntimeRunRegistry.Run?): Boolean =
+        AgentOverlayVisibilityPolicy.shouldShowResultCard(
+            hasExecutedForegroundTool = run?.hasExecutedForegroundTool == true,
+            appVisible = MainActivity.isInForeground,
+        )
+
     private fun enterFinalState(finalState: AgentOverlayState) {
-        val run = displayedRun
         overlayHost.overlayState = finalState
-        if (AgentOverlayVisibilityPolicy.shouldShowResultCard(
-                hasExecutedForegroundTool = run?.hasExecutedForegroundTool == true,
-                appVisible = MainActivity.isInForeground,
-            )) {
+        if (shouldShowResultCard(displayedRun)) {
             overlayHost.setExpansion(false)
             removeAmbientWindows()
-            if (overlayHost.showResultCard()) publishExecutionState()
-            else dismissAndStop()
+            publishExecutionState()
+            if (!overlayHost.showResultCard()) dismissAndStop()
             mainHandler.removeCallbacksAndMessages(hideToken)
         } else {
             dismissAndStop()

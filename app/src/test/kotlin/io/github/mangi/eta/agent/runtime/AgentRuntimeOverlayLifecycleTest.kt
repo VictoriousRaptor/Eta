@@ -539,9 +539,15 @@ class AgentRuntimeOverlayLifecycleTest {
         ShadowLooper.idleMainLooper()
         assertFalse(suppression.getBoolean(null))
 
+        completed.finishing = true
+        invoke("publishExecutionState")
+        assertTrue(suppression.getBoolean(null))
+        assertNull(hostField("resultCardView"))
+
         complete(completed, true)
         pump()
         assertNotNull(hostField("resultCardView"))
+        assertFalse(completed.finishing)
         assertTrue(suppression.getBoolean(null))
         invoke("publishExecutionState")
         ShadowLooper.idleMainLooper()

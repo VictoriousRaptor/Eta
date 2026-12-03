@@ -38,6 +38,7 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
             private set
         @Volatile var preparing: Boolean = true
             private set
+        @Volatile var finishing: Boolean = false
         @Volatile var guiStatus: GuiControlStatus? = null
         var interactionDraft by mutableStateOf(AgentOverlayInteractionDraft.Empty)
         var overlayRequested: Boolean = false
