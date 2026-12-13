@@ -715,7 +715,7 @@ class AgentRuntimeOverlayLifecycleTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun expanded() = hostField("capsuleExpanded") as MutableState<Boolean>
-    private fun stageViewport() = (hostField("spatialState") as AgentOverlaySpatialState).viewport
+    private fun stageViewport() = (invokeHost("getSpatialState") as AgentOverlaySpatialState).viewport
 
     private fun setForeground(visible: Boolean) {
         MainActivity::class.java.getDeclaredField("isInForeground").apply { isAccessible = true }.setBoolean(null, visible)
