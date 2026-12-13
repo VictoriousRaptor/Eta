@@ -6,6 +6,7 @@ import io.github.mangi.eta.agent.runtime.archive.AgentRunCheckpointRecorder
 import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 
 import android.app.Application
+import io.github.mangi.eta.agent.model.AgentMessage
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.model.provider.AgentProviderClient
 import io.github.mangi.eta.agent.model.provider.EndpointKind
@@ -15,7 +16,6 @@ import io.github.mangi.eta.agent.model.provider.ProviderRequest
 import io.github.mangi.eta.agent.model.provider.ProviderResponse
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.lang.reflect.InvocationTargetException
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -72,20 +72,23 @@ class AgentRuntimeClarificationEntryTest {
         var requestId: String? = null
         val provider = object : AgentProviderClient {
             override val id = "clarify-entry-test"
-            override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, false, false, false, false, false, false)
-            override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit): ProviderResponse {
+            override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS)
+
+            override fun complete(
+                request: ProviderRequest,
+                runController: AgentRunController,
+                onEvent: (ProviderEvent) -> Unit,
+            ): ProviderResponse {
                 if (round++ == 0) {
-                    return ProviderResponse(JSONObject().put("role", "assistant").put("content", "")
-                        .put("finish_reason", "tool_calls").put("tool_calls", JSONArray().put(
-                            JSONObject().put("id", "ask").put("type", "function").put("function", JSONObject()
-                                .put("name", "request_user_input")
-                                .put("arguments", """{"questions":[{"id":"q","question":"问题？"}]}""")),
-                        )))
+                    val call = AgentModelClient.ToolCall(
+                        id = "ask",
+                        name = "request_user_input",
+                        argumentsJson = """{"questions":[{"id":"q","question":"问题？"}]}""",
+                    )
+                    return ProviderResponse(AgentMessage.assistant(toolCalls = listOf(call)))
                 }
-                toolResult = (0 until request.messages.length()).map(request.messages::getJSONObject)
-                    .last { it.optString("role") == "tool" }.let { JSONObject(it.getString("content")) }
-                return ProviderResponse(JSONObject().put("role", "assistant").put("content", "继续")
-                    .put("finish_reason", "stop"))
+                toolResult = JSONObject(request.messages.filterIsInstance<AgentMessage.ToolResult>().last().content)
+                return ProviderResponse(AgentMessage.assistant(content = "继续"))
             }
         }
         val result = AgentModelClient.complete(
