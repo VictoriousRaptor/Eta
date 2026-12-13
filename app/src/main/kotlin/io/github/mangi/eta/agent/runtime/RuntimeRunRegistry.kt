@@ -38,13 +38,15 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
             private set
         @Volatile var preparing: Boolean = true
             private set
-        @Volatile var finishing: Boolean = false
         @Volatile var guiStatus: GuiControlStatus? = null
         var interactionDraft by mutableStateOf(AgentOverlayInteractionDraft.Empty)
         var overlayRequested: Boolean = false
         var capsuleExpanded: Boolean = false
         var capsuleExpandedBeforeClarification: Boolean? = null
         @Volatile var entrySurfaceReady: Boolean = initialRequest.handoff?.dismissEntrySurfaceOnForegroundOperation != true
+        @Volatile var hasUsedGuiOverlay: Boolean = false
+        @Volatile var finalizing: Boolean = false
+            private set
         var overlayState: AgentOverlayState = AgentOverlayState.Initial
             set(next) {
                 val previous = field.pendingUserInput
@@ -66,6 +68,13 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
                 field = next
             }
         var hasExecutedForegroundTool: Boolean = false
+
+        val isEnding: Boolean
+            get() = finalizing || session.isCommitting || session.isTerminal
+
+        fun markFinalizing() {
+            finalizing = true
+        }
         internal var predecessors: List<Run> = emptyList()
         private val terminal = CountDownLatch(1)
 

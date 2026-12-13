@@ -37,6 +37,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayInteractionDraft
 import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
+import io.github.mangi.eta.agent.overlay.ui.AgentOverlaySpatialState
 import io.github.mangi.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.datastore.SettingsDataStore
@@ -159,14 +160,14 @@ class AgentRuntimeOverlayLifecycleTest {
         invokeHost("toggleCapsule")
         invokeHost("onCapsuleCollapsedSettled")
         pump()
-        val params = hostField("capsuleParams") as WindowManager.LayoutParams
+        val params = hostField("stageParams") as WindowManager.LayoutParams
         assertTrue(expanded().value)
-        assertTrue(params.height > dp(124))
+        assertEquals(stageViewport().heightPx, params.height)
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }
 
     @Test
-    fun repeatedOverlayShowWaitsForCollapseAnimationBeforeShrinkingWindow() = withRecomposerPolicy { pump ->
+    fun collapseKeepsStageDimensionsAndRestoresCompactTouchProxy() = withRecomposerPolicy { pump ->
         val run = run("collapse")
         present(run)
         invoke("ensureOverlayVisible")
@@ -175,9 +176,11 @@ class AgentRuntimeOverlayLifecycleTest {
         pump()
         invokeHost("toggleCapsule")
         invoke("ensureOverlayVisible")
-        assertEquals(dp(124), (hostField("capsuleParams") as WindowManager.LayoutParams).height)
+        assertEquals(stageViewport().heightPx, (hostField("stageParams") as WindowManager.LayoutParams).height)
         invokeHost("onCapsuleCollapsedSettled")
-        assertEquals(dp(68), (hostField("capsuleParams") as WindowManager.LayoutParams).height)
+        assertEquals(stageViewport().heightPx, (hostField("stageParams") as WindowManager.LayoutParams).height)
+        val proxy = hostField("touchProxyParams") as WindowManager.LayoutParams
+        assertEquals(0, proxy.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
     }
 
     @Test
@@ -193,30 +196,29 @@ class AgentRuntimeOverlayLifecycleTest {
         invoke("ensureOverlayVisible")
         invokeHost("toggleCapsule")
         pump()
-        val params = hostField("capsuleParams") as WindowManager.LayoutParams
-        assertEquals(dp(324), params.width)
-        assertEquals(dp(524), params.height)
+        val params = hostField("stageParams") as WindowManager.LayoutParams
+        assertEquals(stageViewport().widthPx, params.width)
+        assertEquals(stageViewport().heightPx, params.height)
 
         val request = waiting("virtual-question").pendingUserInput!!
         event(run, AgentEvent.UserInputRequested(request))
         pump()
-        assertTrue(params.height > dp(124))
-        assertTrue(params.height <= dp(480))
+        assertEquals(stageViewport().heightPx, params.height)
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
         pump()
-        assertEquals(dp(324), params.width)
-        assertEquals(dp(524), params.height)
+        assertEquals(stageViewport().widthPx, params.width)
+        assertEquals(stageViewport().heightPx, params.height)
         assertTrue(params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
 
         setForeground(true)
         pump()
-        assertSame(params, hostField("capsuleParams"))
+        assertSame(params, hostField("stageParams"))
         val otherRun = run("other-question")
         event(otherRun, AgentEvent.UserInputRequested(waiting("other").pendingUserInput!!))
         pump()
         assertSame(run, field("displayedRun"))
-        assertSame(params, hostField("capsuleParams"))
+        assertSame(params, hostField("stageParams"))
 
         val foregroundRequest = waiting("foreground-question").pendingUserInput!!
         event(run, AgentEvent.UserInputRequested(foregroundRequest))
@@ -224,7 +226,7 @@ class AgentRuntimeOverlayLifecycleTest {
         assertNull(hostField("capsuleView"))
         event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(foregroundRequest.id, mapOf("q" to "答案"))))
         pump()
-        assertEquals(dp(524), (hostField("capsuleParams") as WindowManager.LayoutParams).height)
+        assertEquals(stageViewport().heightPx, (hostField("stageParams") as WindowManager.LayoutParams).height)
         assertTrue(registry.contains(run))
         control.close()
         pump()
@@ -265,13 +267,13 @@ class AgentRuntimeOverlayLifecycleTest {
         invoke("ensureOverlayVisible")
         pump()
         val capsule = hostField("capsuleView") as View
-        val glow = hostField("glowView") as View
+        val glow = hostField("touchProxyView") as View
         val dispatcher = CountingBackInvokedDispatcher()
         setField("resultCardBack", dispatcher to OnBackInvokedCallback {})
         setForeground(true)
         pump()
         assertEquals(1, dispatcher.unregisterCount)
-        listOf("capsuleView", "glowView", "resultCardView", "capsuleParams", "glowParams", "resultCardParams", "resultCardBack").forEach {
+        listOf("capsuleView", "touchProxyView", "resultCardView", "stageParams", "touchProxyParams", "resultCardParams", "resultCardBack").forEach {
             assertNull(it, hostField(it))
         }
         assertFalse(capsule.isAttachedToWindow)
@@ -294,14 +296,14 @@ class AgentRuntimeOverlayLifecycleTest {
         setForeground(false)
         pump()
         assertNotNull(hostField("capsuleView"))
-        assertNotNull(hostField("glowView"))
+        assertNotNull(hostField("touchProxyView"))
         assertNull(hostField("resultCardView"))
         assertTrue(expanded().value)
-        assertEquals(0, (hostField("capsuleParams") as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        assertEquals(0, (hostField("stageParams") as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }
 
     @Test
-    fun backgroundRestoresExpandedControlsAndSupplementDraftAtTheirOriginalHeight() = withRecomposerPolicy { pump ->
+    fun backgroundRestoresExpandedControlsAndSupplementDraft() = withRecomposerPolicy { pump ->
         val run = run("draft")
         val control = gui.openRun(run.runId, run.session.controller)
         control.withAction { }
@@ -312,7 +314,7 @@ class AgentRuntimeOverlayLifecycleTest {
         pump()
         setForeground(false)
         pump()
-        assertEquals(dp(124), (hostField("capsuleParams") as WindowManager.LayoutParams).height)
+        assertEquals(stageViewport().heightPx, (hostField("stageParams") as WindowManager.LayoutParams).height)
         assertTrue(expanded().value)
         run.interactionDraft = AgentOverlayInteractionDraft(supplementText = "补充草稿", supplementMode = true)
         val old = hostField("capsuleView")
@@ -322,8 +324,8 @@ class AgentRuntimeOverlayLifecycleTest {
         pump()
         assertNotSame(old, hostField("capsuleView"))
         assertEquals("补充草稿", run.interactionDraft.supplementText)
-        val params = hostField("capsuleParams") as WindowManager.LayoutParams
-        assertEquals(dp(260), params.height)
+        val params = hostField("stageParams") as WindowManager.LayoutParams
+        assertEquals(stageViewport().heightPx, params.height)
         assertEquals(0, params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         control.close()
     }
@@ -337,7 +339,7 @@ class AgentRuntimeOverlayLifecycleTest {
         setForeground(false)
         pump()
         assertNull(hostField("capsuleView"))
-        assertNull(hostField("glowView"))
+        assertNull(hostField("touchProxyView"))
         assertNull(hostField("resultCardView"))
         assertFalse(run.session.isTerminal)
     }
@@ -378,7 +380,7 @@ class AgentRuntimeOverlayLifecycleTest {
         event(run, AgentEvent.UserInputRequested(request))
         pump()
         val capsule = hostField("capsuleView") as View
-        val glow = hostField("glowView") as View
+        val glow = hostField("touchProxyView") as View
         event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
         pump()
         assertFalse(capsule.isAttachedToWindow)
@@ -401,16 +403,16 @@ class AgentRuntimeOverlayLifecycleTest {
         val control = gui.openRun(run.runId, run.session.controller)
         control.withAction { }
         pump()
-        assertNotNull(hostField("glowView"))
+        assertNotNull(hostField("touchProxyView"))
         control.close()
         pump()
         assertNull(gui.state.value.ownerRunId)
-        assertNull(hostField("glowView"))
+        assertNull(hostField("touchProxyView"))
 
         val request = waiting("question").pendingUserInput!!
         event(run, AgentEvent.UserInputRequested(request))
         pump()
-        val glow = hostField("glowView") as View
+        val glow = hostField("touchProxyView") as View
         val capsule = hostField("capsuleView") as View
         event(run, AgentEvent.UserInputAnswered(AgentUserInputAnswer(request.id, mapOf("q" to "答案"))))
         pump()
@@ -421,7 +423,7 @@ class AgentRuntimeOverlayLifecycleTest {
         setForeground(false)
         pump()
         assertNull(hostField("capsuleView"))
-        assertNull(hostField("glowView"))
+        assertNull(hostField("touchProxyView"))
         assertTrue(registry.contains(run))
     }
 
@@ -434,8 +436,7 @@ class AgentRuntimeOverlayLifecycleTest {
         invoke("ensureOverlayVisible")
         pump()
         val capsule = hostField("capsuleView") as View
-        val params = hostField("capsuleParams") as WindowManager.LayoutParams
-        val flagsBeforeClarification = params.flags
+        val params = hostField("stageParams") as WindowManager.LayoutParams
         for (wasExpanded in listOf(false, true)) {
             run.capsuleExpanded = wasExpanded
             expanded().value = wasExpanded
@@ -449,8 +450,9 @@ class AgentRuntimeOverlayLifecycleTest {
             assertSame(capsule, hostField("capsuleView"))
             assertTrue(capsule.isAttachedToWindow)
             assertEquals(wasExpanded, expanded().value)
-            assertEquals(flagsBeforeClarification, params.flags)
-            assertEquals(dp(if (wasExpanded) 124 else 68), params.height)
+            assertTrue(params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
+            assertEquals(!wasExpanded, params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0)
+            assertEquals(stageViewport().heightPx, params.height)
         }
         control.close()
     }
@@ -548,7 +550,7 @@ class AgentRuntimeOverlayLifecycleTest {
         pump()
         val card = hostField("resultCardView") as View
         assertTrue(card.isAttachedToWindow)
-        assertFalse(completed.finishing)
+        assertTrue(completed.isEnding)
         assertTrue(suppression.getBoolean(null))
         invoke("publishExecutionState")
         ShadowLooper.idleMainLooper()
@@ -713,7 +715,8 @@ class AgentRuntimeOverlayLifecycleTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun expanded() = hostField("capsuleExpanded") as MutableState<Boolean>
-    private fun dp(value: Int) = (value * service.resources.displayMetrics.density).toInt()
+    private fun stageViewport() = (hostField("spatialState") as AgentOverlaySpatialState).viewport
+
     private fun setForeground(visible: Boolean) {
         MainActivity::class.java.getDeclaredField("isInForeground").apply { isAccessible = true }.setBoolean(null, visible)
         AgentRuntimeService.onEtaUiVisibilityChanged()
@@ -778,7 +781,7 @@ class AgentRuntimeOverlayLifecycleTest {
                 ShadowLooper.idleMainLooper()
                 // 共享主题的移动内容在布局时展开，系统浮层的测试宿主需主动完成布局。
                 val view = hostField("capsuleView") as? ComposeView
-                val params = hostField("capsuleParams") as? WindowManager.LayoutParams
+                val params = hostField("stageParams") as? WindowManager.LayoutParams
                 if (view != null && params != null) {
                     val width = params.width.takeIf { it > 0 } ?: service.resources.displayMetrics.widthPixels
                     val height = params.height.takeIf { it > 0 } ?: service.resources.displayMetrics.heightPixels

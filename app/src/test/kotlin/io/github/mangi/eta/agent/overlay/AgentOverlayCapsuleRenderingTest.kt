@@ -1,6 +1,8 @@
 package io.github.mangi.eta.agent.overlay
 
 import io.github.mangi.eta.agent.overlay.ui.AgentOverlayCapsule
+import io.github.mangi.eta.agent.overlay.ui.AgentOverlaySpatialState
+import androidx.compose.runtime.remember
 import io.github.mangi.eta.agent.overlay.ui.OverlaySupplementInput
 
 import android.app.Application
@@ -86,6 +88,10 @@ class AgentOverlayCapsuleRenderingTest {
 
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.Reasoning,
@@ -151,6 +157,10 @@ class AgentOverlayCapsuleRenderingTest {
         withContent({
             val req = currentRequest.value
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.WaitingForUser,
@@ -289,6 +299,10 @@ class AgentOverlayCapsuleRenderingTest {
 
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.Reasoning,
@@ -399,6 +413,10 @@ class AgentOverlayCapsuleRenderingTest {
         withContent(
             content = {
                 AgentOverlayCapsule(
+                    spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 240, 0, 0, density = 1f)) },
+                    onCollapse = {},
+                    onTuckToEdge = {},
+                    onRestoreTopCapsule = {},
                     state = AgentOverlayState(
                         phase = AgentOverlayPhase.RUNNING,
                         status = AgentOverlayStatus.WaitingForUser,
@@ -525,6 +543,10 @@ class AgentOverlayCapsuleRenderingTest {
 
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.Reasoning,
@@ -584,6 +606,10 @@ class AgentOverlayCapsuleRenderingTest {
 
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.Reasoning,
@@ -651,6 +677,10 @@ class AgentOverlayCapsuleRenderingTest {
 
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.Reasoning,
@@ -736,6 +766,10 @@ class AgentOverlayCapsuleRenderingTest {
         // 第一次会话：编辑第一页并翻到第二页
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.WaitingForUser,
@@ -783,6 +817,10 @@ class AgentOverlayCapsuleRenderingTest {
         // 第二次会话：重新创建 ComposeView，恢复草稿并提交
         withContent({
             AgentOverlayCapsule(
+                spatialState = remember { AgentOverlaySpatialState(OverlayViewport(272, 480, 0, 0, density = 1f)) },
+                onCollapse = {},
+                onTuckToEdge = {},
+                onRestoreTopCapsule = {},
                 state = AgentOverlayState(
                     phase = AgentOverlayPhase.RUNNING,
                     status = AgentOverlayStatus.WaitingForUser,
