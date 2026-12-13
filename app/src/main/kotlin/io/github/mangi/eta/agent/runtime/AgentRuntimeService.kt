@@ -581,7 +581,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             snapshotRequest = run::snapshotRequest,
             onAcceptedEvent = { event, entrySurfaceGuard ->
                 val verifiesEntrySurface = AgentOverlayVisibilityPolicy.shouldDismissEntrySurfaceFor(event) ||
-                    AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true)
+                    AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true, run.hasUsedGuiOverlay)
                 val entrySurfaceReady = if (verifiesEntrySurface) {
                     entrySurfaceGuard?.dismissOnce() != false
                 } else {
@@ -606,7 +606,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     ) {
         if (!runs.contains(run)) return
         if (AgentOverlayVisibilityPolicy.shouldDismissEntrySurfaceFor(event) ||
-            AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true)) {
+            AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true, run.hasUsedGuiOverlay)) {
             run.entrySurfaceReady = entrySurfaceReady
         }
         if (event is AgentEvent.GuiControlChanged) {
@@ -619,7 +619,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         mainHandler.post {
             if (destroyed) return@post
             runCatching {
-                if (AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, run.entrySurfaceReady)) {
+                if (AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, run.entrySurfaceReady, run.hasUsedGuiOverlay)) {
                     run.hasExecutedForegroundTool = true
                     run.hasUsedGuiOverlay = true
                 }

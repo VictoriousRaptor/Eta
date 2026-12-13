@@ -1,6 +1,6 @@
 # Eta custom 差异
 
-当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `d40f1eb3c60efec04f6e30d66bc147723eff238d`。相对前一合并基线 `v4.0.0` 新增 48 个上游提交。同步前的 custom 为 `71ac2d8992f92d55efc64e3215e7e156adcafbcd`，保存在 `codex/backup-custom-before-sync-20261213-d40f1eb3`。
+当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `437ffbd0c34a101f1dcfbee8e5e05de16d46d9d6`（4.0.1）。相对前一合并基线 `v4.0.0` 新增 57 个上游提交。先合并 `d40f1eb3c60efec04f6e30d66bc147723eff238d`，继续时再接入 4.0.1 的 9 个提交。同步前的 custom 为 `71ac2d8992f92d55efc64e3215e7e156adcafbcd`，保存在 `codex/backup-custom-before-sync-20261213-d40f1eb3`。
 
 | 上游实现 | custom 保留的差异 |
 | --- | --- |
@@ -9,6 +9,7 @@
 | `7b09ffd9` 以全屏视觉舞台和触控代理实现拖拽、磁吸和贴边半隐。 | 澄清与补充输入接入同一舞台，草稿、提交目标和展开状态仍随各 run 保存。 |
 | `78e0f0bc` 引入强类型模型消息，`b5787d1f` 增加 Gemini GenerateContent。 | Vertex/GenerateContent 以 `AgentUserTurnOrigin.STEERING` 识别插话，仍将紧随工具批次的补充放入最后一条工具响应。Gemini Interactions 沿用上游输入序列。 |
 | `c623e39e` 用同构子智能体替代角色目录，并新增按子任务取消。 | 保留上游子任务模型，替换旧 Profile 的澄清禁用逻辑。子任务仍不直接请求用户回答。Binder 消息 20 用于上游取消，澄清回答及回执使用 21、22。 |
+| 4.0.1 根据可见工具生成系统提示，将设备与个人数据工具归并为领域工具，并增加失败后的重试入口。 | 澄清说明遵循同一可见工具集合，保留角色改写禁用澄清。浮层沿用上游领域工具的前台执行判定，并保留入口窗口校验。 |
 | `1a36a162` 删除搜索建议 WebView，统一以回答引用源呈现。 | 随上游移除搜索建议参数与测试。设置中的用户点击外链仍走自有 Custom Tabs 入口。 |
 
 上一次 `v4.0.0` 合并提交 `96aa7836` 通过 Debug 打包和测试源码编译，29 个定向 JVM/Robolectric 测试类共 366 项全部通过。Release Lint 完成，0 个错误、469 个警告、2 条提示。

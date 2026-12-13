@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.overlay
 
 import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
+import io.github.mangi.eta.agent.tool.AgentConsolidatedTools
 import io.github.mangi.eta.agent.tool.AgentToolRequirements
 
 /** 浮窗跟随实际手机操作权或等待用户回答；模型生成工具参数不表示已经可以操作前台。 */
@@ -33,8 +34,10 @@ internal object AgentOverlayVisibilityPolicy {
     internal fun shouldRecordForegroundExecution(
         event: AgentEvent,
         entrySurfaceReady: Boolean,
+        usedGuiOverlay: Boolean = false,
     ): Boolean = entrySurfaceReady && event is AgentEvent.ToolFinished &&
-        requiresEntrySurfaceDismissal(event.name) && event.success != false
+        event.success != false &&
+        (requiresEntrySurfaceDismissal(event.name) || (usedGuiOverlay && event.name == AgentConsolidatedTools.ALARM.name))
 
     /**
      * 决定是否撤销执行通知的 Live Update（灵动岛 / 流体云）提升，仅保留普通前台通知：

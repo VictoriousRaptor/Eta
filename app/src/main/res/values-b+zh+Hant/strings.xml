@@ -1553,6 +1553,73 @@
   <plurals name="project_conversation_count">
     <item quantity="other">%1$d 則對話</item>
   </plurals>
+
+  <!-- 檔案工具時間線卡片與完整檢視面板 -->
+  <string name="file_activity_title_edit">編輯 %1$s</string>
+  <string name="file_activity_title_write">寫入 %1$s</string>
+  <string name="file_activity_title_append">追加 %1$s</string>
+  <string name="file_activity_title_read">讀取 %1$s</string>
+  <string name="file_activity_title_grep">搜尋 \"%1$s\"</string>
+  <string name="file_activity_title_glob">尋找 %1$s</string>
+  <string name="file_activity_title_list">列出 %1$s</string>
+  <string name="file_activity_title_stat">檢視 %1$s</string>
+  <plurals name="file_activity_badge_lines">
+    <item quantity="other">%1$d 行</item>
+  </plurals>
+  <plurals name="file_activity_badge_matches">
+    <item quantity="other">%1$d 處</item>
+  </plurals>
+  <plurals name="file_activity_badge_files">
+    <item quantity="other">%1$d 個</item>
+  </plurals>
+  <plurals name="file_activity_badge_items">
+    <item quantity="other">%1$d 項</item>
+  </plurals>
+  <plurals name="file_activity_replacements">
+    <item quantity="other">%1$d 處替換</item>
+  </plurals>
+  <plurals name="file_activity_matched_files">
+    <item quantity="other">命中 %1$d 個檔案</item>
+  </plurals>
+  <plurals name="file_activity_fold_lines">
+    <item quantity="other">省略 %1$d 行</item>
+  </plurals>
+  <plurals name="file_activity_fold_matches">
+    <item quantity="other">省略 %1$d 處符合</item>
+  </plurals>
+  <plurals name="file_activity_fold_items">
+    <item quantity="other">省略 %1$d 項</item>
+  </plurals>
+  <string name="file_activity_open_full_diff">檢視完整 Diff</string>
+  <string name="file_activity_open_full_content">檢視完整內容</string>
+  <string name="file_activity_open_all_matches">檢視全部符合</string>
+  <string name="file_activity_open_all_items">檢視全部項目</string>
+  <string name="file_activity_wrap_on">自動換行</string>
+  <string name="file_activity_wrap_off">橫向捲動</string>
+  <string name="file_activity_truncated_notice">內容較長，僅保留頭尾摘要片段</string>
+  <string name="file_activity_meta_path">路徑</string>
+  <string name="file_activity_meta_kind">類型</string>
+  <string name="file_activity_meta_size">大小</string>
+  <string name="file_activity_meta_env">環境</string>
+  <string name="file_activity_kind_file">檔案</string>
+  <string name="file_activity_copy_content">複製內容</string>
+  <string name="terminal_exit_code_badge">結束 %1$d</string>
+
+  <!-- 上下文壓縮時間線膠囊與摘要抽屜 -->
+  <string name="compaction_marker_done">上下文已壓縮</string>
+  <string name="compaction_view_summary_desc">檢視壓縮後的上下文摘要</string>
+  <string name="compaction_sheet_title">上下文壓縮摘要</string>
+  <plurals name="compaction_covered_turns_short">
+    <item quantity="other">涵蓋 %1$d 輪</item>
+  </plurals>
+  <plurals name="compaction_sheet_covered_turns">
+    <item quantity="other">涵蓋第 1–%1$d 輪</item>
+  </plurals>
+  <string name="compaction_sheet_tokens_before">壓縮前 %1$s tok</string>
+  <string name="compaction_sheet_summary_tokens">摘要 %1$s tok</string>
+  <string name="compaction_sheet_empty_legacy">此筆歷史壓縮記錄未儲存摘要正文。</string>
+  <string name="compaction_sheet_footer_note">此摘要已替代較早對話繼續傳送給模型；原始歷史仍儲存在本機，可按需檢索。</string>
+
   <string name="settings_open_links_in_app">應用程式內開啟網頁</string>
   <string name="settings_open_links_in_app_summary">使用應用程式內的瀏覽頁面開啟連結，關閉後交由系統開啟。</string>
   <string name="injected_reasoning">Eta 正在思考…</string>
