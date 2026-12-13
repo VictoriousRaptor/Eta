@@ -75,4 +75,8 @@
     <string name="capability_workspace_empty_summary">导入文件，或通过终端任务生成文件</string>
     <string name="capability_workspace_file_export">%1$s · 点按导出</string>
     <string name="settings_tools_list">工具列表</string>
+    <string name="capability_hook_breeno">小布助手接管</string>
+    <string name="capability_hook_breeno_summary">在小布助手中使用 Eta 的模型，需要在 LSPosed 中启用小布助手作用域。</string>
+    <string name="breeno_custom_model">启用小布自定义模型</string>
+    <string name="breeno_require_prefix">仅接管带 /agent 前缀的请求</string>
 </resources>

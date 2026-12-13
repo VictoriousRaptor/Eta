@@ -1,7 +1,9 @@
 package io.github.mangi.eta.agent.runtime
 
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.ProviderAuthModes
+import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.agent.runtime.archive.AgentExternalArchivePayload
 import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 
@@ -22,7 +24,10 @@ internal object AgentRuntimeRequestConfigResolver {
         usesDefaultRuntimeConfig(request) || ProviderAuthModes.isOAuth(request.config.authMode)
 
     fun usesDefaultRuntimeConfig(request: AgentRuntimeWire.RunRequest): Boolean =
-        request.handoff?.source == AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE
+        when (request.handoff?.source) {
+            AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE, AgentRuntimeWire.BREENO_HANDOFF_SOURCE -> true
+            else -> false
+        }
 
     /**
      * 只用 Runtime 侧的模型与凭据替换入口配置；工具开关保留入口请求的值，
@@ -42,10 +47,20 @@ internal object AgentRuntimeRequestConfigResolver {
                     runtimeConfig.authMode == entry.authMode && runtimeConfig.model == entry.model
             ) { "账号登录配置已变更，请重新选择服务商和模型" }
         }
-        val effort = if (preserveReasoningChoice) {
-            runtimeConfig.reasoningCapabilities?.normalize(entry.effectiveReasoningEffort)
+        val handoff = request.handoff
+        val archivePayload = handoff?.let { AgentExternalArchivePayload.from(it.payload) }
+        val effort = when {
+            handoff?.source == AgentRuntimeWire.BREENO_HANDOFF_SOURCE -> {
+                archivePayload?.thinkingEnabled?.let(ReasoningEffort::fromLegacy) ?: when {
+                    !Prefs.isEnabled(Prefs.Keys.AGENT_THINKING_ENABLED) -> ReasoningEffort.OFF
+                    else -> runtimeConfig.reasoningCapabilities?.normalize(Prefs.defaultReasoningEffort())
+                        ?: runtimeConfig.effectiveReasoningEffort
+                }
+            }
+            preserveReasoningChoice -> runtimeConfig.reasoningCapabilities?.normalize(entry.effectiveReasoningEffort)
                 ?: runtimeConfig.effectiveReasoningEffort
-        } else runtimeConfig.effectiveReasoningEffort
+            else -> runtimeConfig.effectiveReasoningEffort
+        }
         val config = runtimeConfig.copy(
             terminalTools = entry.terminalTools,
             browserTools = entry.browserTools,
@@ -59,8 +74,7 @@ internal object AgentRuntimeRequestConfigResolver {
             supportsSearchSuggestions = entry.supportsSearchSuggestions,
             clarifyEnabled = entry.clarifyEnabled,
         )
-        val handoff = request.handoff ?: return request.copy(config = config)
-        val archivePayload = AgentExternalArchivePayload.from(handoff.payload)
+        if (handoff == null) return request.copy(config = config)
         return request.copy(
             config = config,
             handoff = archivePayload?.let { payload ->

@@ -17,7 +17,7 @@ import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 class AgentRuntimeRequestConfigResolverTest {
     @Test
     fun runtimeReplacementPreservesFrozenClarificationChoiceForVoiceAndOauth() {
-        for (source in listOf(AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE, "breeno")) {
+        for (source in listOf(AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE, AgentRuntimeWire.BREENO_HANDOFF_SOURCE)) {
             for (entryEnabled in listOf(false, true)) {
                 for (runtimeEnabled in listOf(false, true)) {
                     val local = modelConfig("", ReasoningEffort.DEFAULT).copy(
@@ -120,6 +120,23 @@ class AgentRuntimeRequestConfigResolverTest {
         requireNotNull(payload)
         assertTrue(requireNotNull(payload.thinkingEnabled))
         assertEquals(ReasoningEffort.HIGH, payload.reasoningEffort)
+    }
+
+    @Test
+    fun breenoUsesEtaDefaultConnectionAndKeepsTheNativeThinkingChoice() {
+        val runtimeConfig = modelConfig("runtime-key", ReasoningEffort.HIGH)
+        val entry = request(AgentRuntimeWire.BREENO_HANDOFF_SOURCE, modelConfig("entry-key", ReasoningEffort.LOW))
+        val handoff = requireNotNull(entry.handoff)
+        val payload = requireNotNull(AgentExternalArchivePayload.from(handoff.payload))
+
+        for (thinkingEnabled in listOf(false, true)) {
+            val request = entry.copy(handoff = handoff.copy(payload = payload.copy(thinkingEnabled = thinkingEnabled).toJson()))
+            val resolved = AgentRuntimeRequestConfigResolver.applyRuntimeConfig(request, runtimeConfig)
+
+            assertTrue(AgentRuntimeRequestConfigResolver.requiresRuntimeConfig(request))
+            assertEquals("runtime-key", resolved.config.apiKey)
+            assertEquals(ReasoningEffort.fromLegacy(thinkingEnabled), resolved.config.effectiveReasoningEffort)
+        }
     }
 
     @Test

@@ -50,6 +50,7 @@ internal class AppContainer(
         SettingsDataStore.init(appContext)
 
         val predictiveBackEnabled = runBlocking(Dispatchers.IO) {
+            linuxEnvironmentSettingsRepository.initializeMirrors()
             appearanceSettingsRepository.settings().predictiveBackEnabled
         }
         PredictiveBackController.apply(appContext.applicationInfo, predictiveBackEnabled)

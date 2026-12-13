@@ -50,6 +50,15 @@ internal data class LinuxPackageProfile(
 }
 
 internal object LinuxPackageProfiles {
+    private val installPython = """
+        export UV_PYTHON_INSTALL_DIR=/opt/eta/python UV_PYTHON_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_BIN=1
+        if ! uv python install --default --force; then
+          [ -n "${'$'}{UV_PYTHON_INSTALL_MIRROR:-}" ] || exit 1
+          unset UV_PYTHON_INSTALL_MIRROR
+          uv python install --default --force || exit 1
+        fi
+    """.trimIndent()
+
     val PYTHON = LinuxPackageProfile(
         id = "python",
         markerName = AlpineEnvironmentPaths.PYTHON_TOOLS_MARKER,
@@ -57,15 +66,11 @@ internal object LinuxPackageProfiles {
         specs = mapOf(
             LinuxDistribution.ALPINE to LinuxPackageSpec(
                 managedTool = ManagedLinuxTool.UV,
-                setupScript = """
-                    UV_PYTHON_INSTALL_DIR=/opt/eta/python UV_PYTHON_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_BIN=1 uv python install --default --force
-                """.trimIndent(),
+                setupScript = installPython,
             ),
             LinuxDistribution.DEBIAN to LinuxPackageSpec(
                 managedTool = ManagedLinuxTool.UV,
-                setupScript = """
-                    UV_PYTHON_INSTALL_DIR=/opt/eta/python UV_PYTHON_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_BIN=1 uv python install --default --force
-                """.trimIndent(),
+                setupScript = installPython,
             ),
         ),
     )

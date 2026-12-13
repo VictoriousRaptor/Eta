@@ -80,6 +80,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val mainHandler = Handler(Looper.getMainLooper())
     private val resultIo = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "agent-result-io") }
     private val serviceMessenger = Messenger(IncomingHandler())
+    private val breenoMessenger = Messenger(IncomingHandler(AgentRuntimeWire.BREENO_HANDOFF_SOURCE))
 
     private val runs = RuntimeRunRegistry()
     private val guiControl = GuiControlCoordinator()
@@ -137,9 +138,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    override fun onBind(intent: Intent): IBinder? {
-        if (intent.action != AgentRuntimeWire.ACTION_BIND) return null
-        return serviceMessenger.binder
+    override fun onBind(intent: Intent): IBinder? = when (intent.action) {
+        AgentRuntimeWire.ACTION_BIND -> serviceMessenger.binder
+        AgentRuntimeWire.ACTION_BIND_BREENO_RUNTIME -> breenoMessenger.binder
+        else -> null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -187,9 +189,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         super.onDestroy()
     }
 
-    private inner class IncomingHandler : Handler(Looper.getMainLooper()) {
+    private inner class IncomingHandler(private val entrySource: String? = null) : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
-            if (!isMessageSenderAllowed(msg)) {
+            if (msg.sendingUid != Process.myUid()) {
                 if (msg.what == AgentRuntimeWire.MSG_START_RUN) {
                     AgentRuntimeWire.closeImageDescriptors(msg.data)
                 } else if (msg.what == AgentRuntimeWire.MSG_STEER) {
@@ -220,6 +222,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         return
                     }
                     val request = incoming.request
+                    if (entrySource != null && !isBreenoRequest(request)) {
+                        incoming.close()
+                        finishWithFailure(
+                            AppStrings.get(R.string.runtime_err_invalid_format, "Agent Runtime 请求格式无效"),
+                            msg.replyTo,
+                        )
+                        return
+                    }
                     if (request.runId.isBlank() || (request.operation != AgentRuntimeWire.OP_COMPACT && request.prompt.isBlank() && incoming.images.isEmpty() && !incoming.hasDeferredPrompt)) {
                         incoming.close()
                         finishWithFailure(
@@ -231,12 +241,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         )
                         return
                     }
-                    ingestRunRequest(incoming, msg.replyTo, msg.sendingUid == android.os.Process.myUid())
+                    ingestRunRequest(incoming, msg.replyTo, isEtaProcess = entrySource == null)
                 }
 
                 AgentRuntimeWire.MSG_CANCEL -> {
                     val runId = msg.data?.let(AgentRuntimeWire::runIdFromBundle).orEmpty()
-                    if (runId.isNotBlank()) cancelRun(runId)
+                    if (runId.isNotBlank() &&
+                        (entrySource == null || runs.get(runId)?.request?.handoff?.source == entrySource)
+                    ) cancelRun(runId)
                 }
 
                 AgentRuntimeWire.MSG_STEER -> {
@@ -259,7 +271,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
                 AgentRuntimeWire.MSG_ACK_RESULT -> {
                     val runId = AgentRuntimeWire.runIdFromBundle(msg.data ?: return)
-                    dispatchResultIo { AgentRuntimeResultStore.remove(this@AgentRuntimeService, runId) }
+                    dispatchResultIo { AgentRuntimeResultStore.remove(this@AgentRuntimeService, runId, entrySource) }
                 }
 
                 AgentRuntimeWire.MSG_READ_CONTEXT_RESULT -> {
@@ -267,7 +279,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     val owner = msg.data.getString("context_owner").orEmpty()
                     val replyTo = msg.replyTo
                     dispatchResultIo {
-                        val target = AgentRuntimeResultStore.readOwned(this@AgentRuntimeService, runId, owner)
+                        val target = AgentRuntimeResultStore.readOwned(this@AgentRuntimeService, runId, owner, entrySource)
                         sendResultNow(
                             replyTo,
                             target?.result ?: AgentRuntimeWire.RunResult(
@@ -285,7 +297,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 }
 
                 AgentRuntimeWire.MSG_DRAIN_RESULTS -> {
-                    sendDrainedResults(msg.replyTo, msg.data?.getBoolean("complete_result_refs") == true)
+                    sendDrainedResults(
+                        msg.replyTo,
+                        msg.data?.getBoolean("complete_result_refs") == true,
+                        entrySource ?: msg.data?.getString("handoff_source"),
+                    )
                 }
 
                 AgentRuntimeWire.MSG_QUERY_ACTIVE_RUN -> {
@@ -323,10 +339,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     request
                 } else {
                     val runtimeConfig = runBlocking {
-                        if (AgentRuntimeRequestConfigResolver.usesDefaultRuntimeConfig(request)) {
-                            RuntimeConfigRepository.assistantOverlayRuntimeConfig()
-                        } else {
-                            RuntimeConfigRepository.oauthRuntimeConfigFor(
+                        when (request.handoff?.source) {
+                            AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE -> RuntimeConfigRepository.assistantOverlayRuntimeConfig()
+                            AgentRuntimeWire.BREENO_HANDOFF_SOURCE -> RuntimeConfigRepository.currentRuntimeConfig()
+                            else -> RuntimeConfigRepository.oauthRuntimeConfigFor(
                                 providerId = request.config.providerId,
                                 authMode = request.config.authMode,
                                 modelName = request.config.model,
@@ -767,15 +783,16 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    private fun sendDrainedResults(replyTo: Messenger?, referencesOnly: Boolean) {
-        dispatchResultIo { sendDrainedResultsNow(replyTo, referencesOnly) }
+    private fun sendDrainedResults(replyTo: Messenger?, referencesOnly: Boolean, entrySource: String?) {
+        dispatchResultIo { sendDrainedResultsNow(replyTo, referencesOnly, entrySource) }
     }
 
-    private fun sendDrainedResultsNow(replyTo: Messenger?, referencesOnly: Boolean) {
+    private fun sendDrainedResultsNow(replyTo: Messenger?, referencesOnly: Boolean, entrySource: String?) {
         runCatching {
             val msg = Message.obtain(null, AgentRuntimeWire.MSG_DRAIN_RESULTS_RESPONSE)
             msg.data = AgentRuntimeWire.completedRunsToBundle(
-                if (referencesOnly) AgentRuntimeResultStore.pendingPage(this) else AgentRuntimeResultStore.list(this).take(8)
+                if (referencesOnly || entrySource != null) AgentRuntimeResultStore.pendingPage(this, entrySource)
+                else AgentRuntimeResultStore.list(this).take(8)
             )
             replyTo?.send(msg)
         }.onFailure { throwable ->
@@ -1258,8 +1275,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         overlayHost.removeAllWindows()
     }
 
-    private fun isMessageSenderAllowed(msg: Message): Boolean =
-        msg.sendingUid == Process.myUid()
+    private fun isBreenoRequest(request: AgentRuntimeWire.RunRequest): Boolean {
+        val handoff = request.handoff ?: return false
+        return handoff.source == AgentRuntimeWire.BREENO_HANDOFF_SOURCE &&
+            request.runId.startsWith(AgentRuntimeWire.BREENO_RUN_ID_PREFIX) &&
+            handoff.id == request.runId && request.operation == AgentRuntimeWire.OP_CHAT &&
+            AgentExternalArchivePayload.from(handoff.payload) != null
+    }
 
     private fun isNightMode(): Boolean {
         val mode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

@@ -539,7 +539,7 @@ internal class AgentAppState(
         val checkpoints = withContext(Dispatchers.IO) {
             AgentRunCheckpointStore.list(appContext)
         }
-        val initialCompletedQuery = client.queryCompletedRuns()
+        val initialCompletedQuery = client.queryCompletedRuns(AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE)
         if (initialCompletedQuery is AgentRuntimeClient.CompletedRunsQuery.Unavailable) {
             AndroidAgentLogger.warnThrottled("agent_ui_drain_results_failed") {
                 "Agent UI pending result recovery failed"
@@ -553,7 +553,7 @@ internal class AgentAppState(
         val terminalRaceQuery = if (
             activeRunQuery is AgentRuntimeClient.ActiveRunsQuery.Known
         ) {
-            client.queryCompletedRuns()
+            client.queryCompletedRuns(AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE)
         } else {
             initialCompletedQuery
         }

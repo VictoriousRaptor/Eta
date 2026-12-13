@@ -45,8 +45,8 @@ internal object AgentRuntimeResultStore {
         }
     }
 
-    fun pendingPage(context: Context): List<AgentRuntimeWire.CompletedRun> = runBlocking(Dispatchers.IO) {
-        EtaDatabase.get(context.applicationContext).runtimeRunDao().pendingResultHeaders(8).map { header ->
+    fun pendingPage(context: Context, source: String? = null): List<AgentRuntimeWire.CompletedRun> = runBlocking(Dispatchers.IO) {
+        EtaDatabase.get(context.applicationContext).runtimeRunDao().pendingResultHeaders(8, source).map { header ->
             AgentRuntimeWire.CompletedRun(
                 AgentRuntimeWire.EntryHandoff(header.handoffId, header.handoffSource, header.handoffPayload, header.dismissEntrySurface),
                 AgentRuntimeWire.RunResult(header.runId, header.ok, "", contextSnapshotRef = header.runId,
@@ -56,20 +56,21 @@ internal object AgentRuntimeResultStore {
         }
     }
 
-    fun readOwned(context: Context, runId: String, owner: String): AgentRuntimeWire.CompletedRun? = runBlocking(Dispatchers.IO) {
-        EtaDatabase.get(context.applicationContext).runtimeRunDao().ownedResult(runId, owner)?.toDomain()
+    fun readOwned(context: Context, runId: String, owner: String, source: String? = null): AgentRuntimeWire.CompletedRun? = runBlocking(Dispatchers.IO) {
+        EtaDatabase.get(context.applicationContext).runtimeRunDao().ownedResult(runId, owner, source)?.toDomain()
     }
 
-    fun remove(context: Context, runId: String) {
+    fun remove(context: Context, runId: String, source: String? = null) {
         if (runId.isBlank()) return
         val appContext = context.applicationContext
         synchronized(deliveryLock) {
-            runBlocking(Dispatchers.IO) {
-                EtaDatabase.get(appContext)
-                    .runtimeRunDao()
-                    .acknowledgeRuntimeResult(runId)
+            val acknowledged = runBlocking(Dispatchers.IO) {
+                val dao = EtaDatabase.get(appContext).runtimeRunDao()
+                if (source != null && dao.runtimeResultSource(runId) != source) return@runBlocking false
+                dao.acknowledgeRuntimeResult(runId)
+                true
             }
-            rememberAcknowledgement(runId, System.currentTimeMillis())
+            if (acknowledged) rememberAcknowledgement(runId, System.currentTimeMillis())
         }
     }
 

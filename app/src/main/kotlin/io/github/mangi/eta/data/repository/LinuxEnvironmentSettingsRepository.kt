@@ -1,5 +1,7 @@
 package io.github.mangi.eta.data.repository
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import android.content.Context
 import io.github.mangi.eta.agent.terminal.LinuxDistribution
 import io.github.mangi.eta.agent.terminal.linux.LinuxEnvironmentPaths
@@ -13,6 +15,18 @@ import kotlinx.coroutines.flow.onEach
 
 /** Linux 发行版选择的单一持久化入口。 */
 internal object LinuxEnvironmentSettingsRepository {
+    private val mirrorPreference = MutableStateFlow(true)
+    val mainlandMirrors = mirrorPreference.asStateFlow()
+
+    suspend fun initializeMirrors() {
+        mirrorPreference.value = SettingsDataStore.mainlandMirrorsEnabled()
+    }
+
+    suspend fun setMainlandMirrors(enabled: Boolean) {
+        SettingsDataStore.setMainlandMirrors(enabled)
+        mirrorPreference.value = enabled
+    }
+
     @Volatile
     private var cachedSelection: LinuxDistribution? = null
     private val cachedBackends = java.util.concurrent.ConcurrentHashMap<LinuxDistribution, LinuxExecutionBackend>()

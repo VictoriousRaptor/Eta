@@ -5,6 +5,7 @@ import android.content.Context
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -18,6 +19,34 @@ import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AgentRuntimeResultStoreTest {
+    @Test
+    fun breenoOnlyListsReadsAndAcknowledgesItsOwnResultsIncludingLegacyIds() {
+        val breenoSource = AgentRuntimeWire.BREENO_HANDOFF_SOURCE
+        val payload = "{}"
+        for (index in 0..8) {
+            val runId = "eta-$index"
+            AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(
+                AgentRuntimeWire.EntryHandoff(runId, AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE, payload),
+                AgentRuntimeWire.RunResult(runId, true, "Eta result"),
+                index.toLong(),
+            ))
+        }
+        val legacyRunId = "legacy-breeno"
+        AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(
+            AgentRuntimeWire.EntryHandoff(legacyRunId, breenoSource, payload),
+            AgentRuntimeWire.RunResult(legacyRunId, true, "Breeno result"),
+            9L,
+        ))
+
+        assertEquals(legacyRunId, AgentRuntimeResultStore.pendingPage(context, breenoSource).single().result.runId)
+        assertNull(AgentRuntimeResultStore.readOwned(context, "eta-0", payload, breenoSource))
+        assertEquals("Breeno result", AgentRuntimeResultStore.readOwned(context, legacyRunId, payload, breenoSource)?.result?.content)
+        AgentRuntimeResultStore.remove(context, "eta-0", breenoSource)
+        assertEquals("Eta result", AgentRuntimeResultStore.readOwned(context, "eta-0", payload)?.result?.content)
+        AgentRuntimeResultStore.remove(context, legacyRunId, breenoSource)
+        assertTrue(AgentRuntimeResultStore.pendingPage(context, breenoSource).isEmpty())
+    }
+
     @Test
     fun rewriteTargetSurvivesDatabaseReopenInResultHeaderArchiveAndCheckpoint() {
         val runId = "rewrite-storage-${System.nanoTime()}"

@@ -4,6 +4,7 @@ import android.os.SystemClock
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.accessibility.PackageWindowVisibility
 import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.core.ModuleConfig
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 
@@ -124,6 +125,7 @@ internal class EntrySurfaceGuard private constructor(
         ): EntrySurfaceGuard? {
             if (handoff?.dismissEntrySurfaceOnForegroundOperation != true) return null
             val packageName = when (handoff.source) {
+                AgentRuntimeWire.BREENO_HANDOFF_SOURCE -> ModuleConfig.BREENO_PACKAGE
                 AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE -> ETA_PACKAGE_NAME
                 else -> null
             }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal.linux
 
+import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
 import android.content.Context
 import android.os.Build
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -356,23 +357,28 @@ internal class AlpineEnvironmentInstaller(
         )
 
         /** 真机链路只保留一个国内镜像，避免可访问但过慢的源阻塞后续尝试。 */
-        internal val APK_MIRROR_BASE_URLS = listOf(
+        internal val APK_MIRROR_BASE_URLS: List<String>
+            get() = apkMirrors(LinuxEnvironmentSettingsRepository.mainlandMirrors.value)
+
+        internal fun apkMirrors(enabled: Boolean): List<String> = if (enabled) mirrors else mirrors.takeLast(1)
+
+        private val mirrors = listOf(
             "https://mirrors.aliyun.com/alpine",
             "https://dl-cdn.alpinelinux.org/alpine",
         )
 
         /** 逐个尝试镜像并把成功者写回 repositories，后续 profile 安装会复用它。 */
-        internal fun apkMirrorScript(): String = "#!/bin/sh\n${apkMirrorScriptBody()}"
+        internal fun apkMirrorScript(sources: List<String> = APK_MIRROR_BASE_URLS): String = "#!/bin/sh\n${apkMirrorScriptBody(sources)}"
 
-        private fun apkMirrorScriptBody(): String = buildString {
+        private fun apkMirrorScriptBody(sources: List<String> = APK_MIRROR_BASE_URLS): String = buildString {
             append("set -u; ")
             append("case \"${'$'}{1:-}\" in ")
             append("install) shift; [ \"${'$'}#\" -gt 0 ] || exit 64; ")
-            append("for eta_apk_mirror in ${APK_MIRROR_BASE_URLS.joinToString(" ")}; do ")
+            append("for eta_apk_mirror in ${sources.joinToString(" ")}; do ")
             append("printf '%s\\n' \"${'$'}eta_apk_mirror/v3.24/main\" \"${'$'}eta_apk_mirror/v3.24/community\" > /etc/apk/repositories || exit 65; ")
             append("if apk update && apk add --no-cache \"${'$'}@\"; then exit 0; fi; ")
             append("done; exit 1;; ")
-            append("update) for eta_apk_mirror in ${APK_MIRROR_BASE_URLS.joinToString(" ")}; do ")
+            append("update) for eta_apk_mirror in ${sources.joinToString(" ")}; do ")
             append("printf '%s\\n' \"${'$'}eta_apk_mirror/v3.24/main\" \"${'$'}eta_apk_mirror/v3.24/community\" > /etc/apk/repositories || exit 65; ")
             append("apk update && exit 0; done; exit 1;; ")
             append("*) echo \"usage: eta-apk install PACKAGE... | update\" >&2; exit 64;; esac")

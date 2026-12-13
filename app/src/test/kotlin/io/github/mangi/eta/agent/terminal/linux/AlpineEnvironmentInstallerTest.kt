@@ -15,6 +15,22 @@ class AlpineEnvironmentInstallerTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
+    fun disablingMirrorsSelectsOfficialArtifactsAndGuestSources() {
+        val archive = requireNotNull(AlpineEnvironmentInstaller.artifactForAbis(listOf("arm64-v8a")))
+        assertEquals(listOf(archive.url), archive.downloadUrls(false))
+        for ((distro, official) in listOf("alpine" to "dl-cdn.alpinelinux.org", "debian" to "deb.debian.org")) {
+            val path = "/terminal/$distro/rootfs"
+            val disabled = LinuxMirrorSession.startup(path, enabled = false)
+            assertTrue(disabled.contains(official))
+            assertFalse(disabled.contains("mirrors."))
+            assertFalse(disabled.contains("npmmirror"))
+            val enabled = LinuxMirrorSession.startup(path, enabled = true)
+            assertTrue(enabled.contains("mirrors."))
+            assertTrue(enabled.contains("npm_config_registry=https://registry.npmmirror.com"))
+        }
+    }
+
+    @Test
     fun artifactSelectionUsesFirstSupportedAbiWithPinnedIntegrityMetadata() {
         val artifact = AlpineEnvironmentInstaller.artifactForAbis(
             listOf("armeabi-v7a", "arm64-v8a", "x86_64"),

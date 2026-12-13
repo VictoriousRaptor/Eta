@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import android.content.Context
 import android.text.format.Formatter
 import androidx.annotation.StringRes
@@ -108,6 +109,7 @@ internal fun LinuxEnvironmentScreen(
     val capabilities = rememberDeviceCapabilities()
     val requestExecutionNotifications = rememberExecutionNotificationRequest()
     val coroutineScope = rememberCoroutineScope()
+    val mainlandMirrors by LinuxEnvironmentSettingsRepository.mainlandMirrors.collectAsStateWithLifecycle()
     val selectionFlow = remember(appContext) {
         LinuxEnvironmentSettingsRepository.selectedFlow(appContext)
     }
@@ -305,6 +307,19 @@ internal fun LinuxEnvironmentScreen(
                     }
                 },
             )
+        }
+        item(key = "mirror-preference") {
+            Card(modifier = Modifier.padding(horizontal = 12.dp)) {
+                SwitchPreference(
+                    title = stringResource(R.string.linux_mainland_mirrors),
+                    summary = stringResource(R.string.linux_mainland_mirrors_summary),
+                    checked = mainlandMirrors,
+                    enabled = busyTarget == null,
+                    onCheckedChange = { enabled ->
+                        coroutineScope.launch { LinuxEnvironmentSettingsRepository.setMainlandMirrors(enabled) }
+                    },
+                )
+            }
         }
         item(key = "files-title") {
             SmallTitle(stringResource(R.string.linux_environment_files))

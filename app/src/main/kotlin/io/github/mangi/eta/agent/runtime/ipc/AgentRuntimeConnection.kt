@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.Messenger
 import android.os.SystemClock
 import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.core.ModuleConfig
 import io.github.mangi.eta.core.safeLogType
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -128,7 +129,7 @@ internal object AgentRuntimeConnection {
         val context = synchronized(lock) { appContext } ?: return failBinding()
         val succeeded = runCatching {
             context.bindService(
-                AgentRuntimeWire.serviceIntent(),
+                AgentRuntimeWire.serviceIntent(fromBreeno = context.packageName == ModuleConfig.BREENO_PACKAGE),
                 serviceConnection,
                 Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT or Context.BIND_INCLUDE_CAPABILITIES,
             )

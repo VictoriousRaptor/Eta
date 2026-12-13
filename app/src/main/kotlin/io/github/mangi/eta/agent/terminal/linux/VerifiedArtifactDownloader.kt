@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal.linux
 
+import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.AgentLogger
 import io.github.mangi.eta.core.safeLogType
@@ -22,7 +23,10 @@ internal data class VerifiedArtifact(
     /** 在官方地址前尝试的镜像；镜像只改变传输路径，完整大小和摘要校验仍以制品清单为准。 */
     val preferredUrls: List<String> = emptyList(),
     val fallbackUrls: List<String> = emptyList(),
-)
+) {
+    fun downloadUrls(preferMirrors: Boolean): List<String> =
+        if (preferMirrors) (preferredUrls + url + fallbackUrls).distinct() else listOf(url)
+}
 
 internal class VerifiedArtifactDownloader(
     private val httpClient: OkHttpClient = defaultHttpClient(),
@@ -35,7 +39,7 @@ internal class VerifiedArtifactDownloader(
     ): Boolean {
         target.parentFile?.mkdirs()
         if (verify(artifact, target)) return true
-        val candidates = (artifact.preferredUrls + artifact.url + artifact.fallbackUrls).distinct()
+        val candidates = artifact.downloadUrls(LinuxEnvironmentSettingsRepository.mainlandMirrors.value)
         for ((attempt, url) in candidates.withIndex()) {
             target.delete()
             if (downloadOnce(artifact, target, url, attempt + 1, onProgress)) return true

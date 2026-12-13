@@ -48,6 +48,9 @@ internal object AgentRuntimeWire {
 
     const val AGENT_UI_HANDOFF_SOURCE = "agent_ui"
     const val ETA_VOICE_HANDOFF_SOURCE = "eta_voice"
+    const val BREENO_HANDOFF_SOURCE = "breeno"
+    const val BREENO_RUN_ID_PREFIX = "breeno-"
+    const val ACTION_BIND_BREENO_RUNTIME = "io.github.mangi.eta.agent.runtime.BIND_BREENO_RUNTIME"
     const val SCHEDULED_TASK_HANDOFF_SOURCE = "scheduled_task"
 
     internal class PayloadTooLargeException(sizeBytes: Int) : IllegalArgumentException(
@@ -291,8 +294,12 @@ internal object AgentRuntimeWire {
         val createdAt: Long
     )
 
-    fun serviceIntent(): Intent =
-        Intent(ACTION_BIND).setComponent(ComponentName(MODULE_PACKAGE, SERVICE_CLASS))
+    fun serviceIntent(fromBreeno: Boolean = false): Intent = Intent(ACTION_BIND).setComponent(
+        ComponentName(
+            MODULE_PACKAGE,
+            if (fromBreeno) "io.github.mangi.eta.agent.runtime.BreenoRuntimeService" else SERVICE_CLASS,
+        ),
+    )
 
     private val json = Json {
         ignoreUnknownKeys = true

@@ -38,6 +38,8 @@ internal object Prefs {
         const val ASSISTANT_AUTO_CONFIG = "assistant_auto_config"
         const val GESTURE_BAR_CIRCLE_TO_SEARCH = "gesture_bar_circle_to_search"
         const val DOUBLE_FINGER_CIRCLE_TO_SEARCH = "double_finger_circle_to_search"
+        const val BREENO_CUSTOM_MODEL = "agent_custom_model"
+        const val BREENO_REQUIRE_PREFIX = "agent_require_prefix"
         const val OPEN_LINKS_IN_APP = "open_links_in_app"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
         const val AGENT_BROWSER_TOOLS = "agent_browser_tools"
@@ -61,6 +63,8 @@ internal object Prefs {
             ASSISTANT_AUTO_CONFIG to false,
             GESTURE_BAR_CIRCLE_TO_SEARCH to true,
             DOUBLE_FINGER_CIRCLE_TO_SEARCH to false,
+            BREENO_CUSTOM_MODEL to true,
+            BREENO_REQUIRE_PREFIX to false,
             OPEN_LINKS_IN_APP to true,
             AGENT_TERMINAL_TOOLS to true,
             AGENT_BROWSER_TOOLS to true,

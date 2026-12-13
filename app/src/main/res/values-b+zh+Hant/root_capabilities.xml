@@ -75,4 +75,8 @@
     <string name="capability_workspace_empty_summary">匯入檔案，或透過終端任務產生檔案</string>
     <string name="capability_workspace_file_export">%1$s · 點按匯出</string>
     <string name="settings_tools_list">工具清單</string>
+    <string name="capability_hook_breeno">小布助理接管</string>
+    <string name="capability_hook_breeno_summary">在小布助理中使用 Eta 的模型，需要在 LSPosed 中啟用小布助理作用域。</string>
+    <string name="breeno_custom_model">啟用小布自訂模型</string>
+    <string name="breeno_require_prefix">僅接管帶 /agent 前綴的請求</string>
 </resources>

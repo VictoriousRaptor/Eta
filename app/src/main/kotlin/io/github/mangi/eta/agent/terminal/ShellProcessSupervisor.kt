@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import io.github.mangi.eta.agent.terminal.linux.LinuxMirrorSession
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -309,6 +310,7 @@ internal class ShellProcessSupervisor(
             eta_busybox=${'$'}2
             eta_mode=${'$'}3
             eta_payload=${'$'}4
+            eta_startup=${'$'}5
             eta_mount_required() {
               eta_source=${'$'}1
               eta_target=${'$'}2
@@ -334,6 +336,7 @@ internal class ShellProcessSupervisor(
             "${'$'}eta_busybox" mkdir -p /data/local/tmp/eta || exit 125
             eta_mount_required /data/local/tmp/eta "${'$'}eta_rootfs/workspace" bind
         """.trimIndent()
+        val guestShell = "/bin/sh -c \"\$eta_startup\" eta-linux"
         val innerScriptTail = """
             if [ "${'$'}eta_mode" = command ]; then
               if [ -x "${'$'}eta_rootfs/usr/bin/env" ]; then
@@ -341,26 +344,26 @@ internal class ShellProcessSupervisor(
                   HOME=/root USER=root LOGNAME=root SHELL=/bin/sh TERM=$termType NO_COLOR=1 \
                   LANG=C.UTF-8 LC_ALL=C.UTF-8 \
                   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                  /bin/sh -lc "${'$'}eta_payload"
+                  $guestShell -lc "${'$'}eta_payload"
               fi
               exec "${'$'}eta_busybox" chroot "${'$'}eta_rootfs" /bin/busybox env -i \
                 HOME=/root USER=root LOGNAME=root SHELL=/bin/sh TERM=$termType NO_COLOR=1 \
                 LANG=C.UTF-8 LC_ALL=C.UTF-8 \
                 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                /bin/sh -lc "${'$'}eta_payload"
+                $guestShell -lc "${'$'}eta_payload"
             fi
             if [ -x "${'$'}eta_rootfs/usr/bin/env" ]; then
               exec "${'$'}eta_busybox" chroot "${'$'}eta_rootfs" /usr/bin/env -i \
                 HOME=/root USER=root LOGNAME=root SHELL=/bin/sh TERM=$termType \
                 LANG=C.UTF-8 LC_ALL=C.UTF-8 \
                 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                /bin/sh
+                $guestShell
             fi
             exec "${'$'}eta_busybox" chroot "${'$'}eta_rootfs" /bin/busybox env -i \
               HOME=/root USER=root LOGNAME=root SHELL=/bin/sh TERM=$termType \
               LANG=C.UTF-8 LC_ALL=C.UTF-8 \
               PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-              /bin/sh
+              $guestShell
         """.trimIndent()
         val innerScript = if (mountsBlock.isEmpty()) {
             "$innerScriptHead\n$innerScriptTail"
@@ -379,7 +382,7 @@ internal class ShellProcessSupervisor(
             "{ echo 'ETA_LINUX_ENVIRONMENT_NOT_READY' >&2; exit 127; }; " +
             "\"${'$'}eta_busybox\" unshare -m --propagation private " +
             "\"${'$'}eta_busybox\" sh -c ${shellQuote(innerScript)} eta-linux " +
-            "\"${'$'}eta_rootfs\" \"${'$'}eta_busybox\" $mode $payload"
+            "\"${'$'}eta_rootfs\" \"${'$'}eta_busybox\" $mode $payload ${shellQuote(LinuxMirrorSession.startup(rootfsPath))}"
     }
 
     private fun terminateProcessTree(

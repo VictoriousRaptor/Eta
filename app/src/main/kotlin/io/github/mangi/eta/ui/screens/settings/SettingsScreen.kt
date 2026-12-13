@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Info
@@ -709,6 +710,28 @@ private fun SettingsPageContent(
         }
 
         if (prefs != null || hasConnectedFramework) {
+            item(key = "section_breeno_title") {
+                SmallTitle(stringResource(R.string.capability_hook_breeno))
+            }
+            item(key = "section_breeno") {
+                SettingsGroupCard {
+                    SwitchPref(
+                        context = context,
+                        prefs = prefs,
+                        title = stringResource(R.string.breeno_custom_model),
+                        key = Prefs.Keys.BREENO_CUSTOM_MODEL,
+                        icon = Icons.Rounded.Cloud,
+                    )
+                    SwitchPref(
+                        context = context,
+                        prefs = prefs,
+                        title = stringResource(R.string.breeno_require_prefix),
+                        key = Prefs.Keys.BREENO_REQUIRE_PREFIX,
+                        icon = Icons.Rounded.FilterAlt,
+                    )
+                }
+            }
+
             item(key = "section_circle_to_search_title") {
                 SmallTitle(stringResource(R.string.ui_search_in_one_turn_179584))
             }

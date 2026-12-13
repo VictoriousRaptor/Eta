@@ -16,6 +16,8 @@ class PrefsDefaultsTest {
                 Prefs.Keys.ASSISTANT_AUTO_CONFIG to false,
                 Prefs.Keys.GESTURE_BAR_CIRCLE_TO_SEARCH to true,
                 Prefs.Keys.DOUBLE_FINGER_CIRCLE_TO_SEARCH to false,
+                Prefs.Keys.BREENO_CUSTOM_MODEL to true,
+                Prefs.Keys.BREENO_REQUIRE_PREFIX to false,
                 Prefs.Keys.OPEN_LINKS_IN_APP to true,
                 Prefs.Keys.AGENT_TERMINAL_TOOLS to true,
                 Prefs.Keys.AGENT_BROWSER_TOOLS to true,

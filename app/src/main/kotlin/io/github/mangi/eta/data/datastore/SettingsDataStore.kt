@@ -254,6 +254,14 @@ internal object SettingsDataStore {
     fun memoryEnabledFlow(): Flow<Boolean> =
         settingsFlow().map { it.memoryEnabled }
 
+    private val mainlandMirrors = booleanPreferencesKey("linux_mainland_mirrors")
+
+    suspend fun mainlandMirrorsEnabled(): Boolean = dataStore.data.first()[mainlandMirrors] ?: true
+
+    suspend fun setMainlandMirrors(enabled: Boolean) {
+        dataStore.edit { it[mainlandMirrors] = enabled }
+    }
+
     fun linuxDistributionFlow(): Flow<String?> {
         ensureInitialized()
         return dataStore.data

@@ -41,7 +41,7 @@ internal object ProotCommandBuilder {
         args += listOf("/usr/bin/env", "-i", "HOME=/root", "USER=root", "LOGNAME=root", "SHELL=/bin/sh", "TERM=$termType",
             "LANG=C.UTF-8", "LC_ALL=C.UTF-8", "TMPDIR=/tmp", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
         if (command != null) args += "NO_COLOR=1"
-        args += "/bin/sh"
+        args += listOf("/bin/sh", "-c", LinuxMirrorSession.startup(rootfsPath), "eta-linux")
         if (command != null) args += listOf("-lc", command)
         return "[ -x ${shellQuote(proot)} ] && [ -x ${shellQuote(loader)} ] || { echo ETA_PROOT_UNAVAILABLE >&2; exit 127; }; " +
             "mkdir -p ${shellQuote(workspace)} ${shellQuote(tempDirectory.absolutePath)} || exit 125; " +

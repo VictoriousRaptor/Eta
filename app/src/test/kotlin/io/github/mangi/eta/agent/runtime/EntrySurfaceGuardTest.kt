@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import io.github.mangi.eta.agent.accessibility.PackageWindowVisibility
 import io.github.mangi.eta.core.AgentLogger
+import io.github.mangi.eta.core.ModuleConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
@@ -43,6 +44,17 @@ class EntrySurfaceGuardTest {
         assertTrue(guard?.dismissOnce() == true)
         assertEquals(1, dismissCalls.get())
         assertEquals(setOf("io.github.mangi.eta"), guard?.consumeScreenshotExcludedPackages())
+    }
+
+    @Test
+    fun breenoGuardTargetsOnlyTheBreenoWindow() {
+        val guard = EntrySurfaceGuard.from(
+            handoff = handoff(source = AgentRuntimeWire.BREENO_HANDOFF_SOURCE, dismiss = true),
+            logger = NoOpLogger,
+        )
+
+        assertEquals(ModuleConfig.BREENO_PACKAGE, guard?.targetPackageName)
+        assertEquals(setOf(ModuleConfig.BREENO_PACKAGE), guard?.consumeScreenshotExcludedPackages())
     }
 
     @Test

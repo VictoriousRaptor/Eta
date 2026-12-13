@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal.linux
 
+import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
 import android.content.Context
 import android.os.Build
 import io.github.mangi.eta.R
@@ -328,11 +329,16 @@ internal class DebianEnvironmentInstaller(
         )
 
         /** 真机链路只保留一个国内镜像和官方源，避免慢镜像串行拖长安装。 */
-        internal val APT_MIRRORS = listOf(
+        internal val APT_MIRRORS: List<DebianAptMirror>
+            get() = aptMirrors(LinuxEnvironmentSettingsRepository.mainlandMirrors.value)
+
+        internal fun aptMirrors(enabled: Boolean): List<DebianAptMirror> = if (enabled) mirrors else mirrors.takeLast(1)
+
+        private val mirrors = listOf(
             DebianAptMirror(
                 id = "tuna",
                 archiveBaseUrl = "https://mirrors.tuna.tsinghua.edu.cn/debian",
-                securityBaseUrl = "https://security.debian.org/debian-security",
+                securityBaseUrl = "https://mirrors.tuna.tsinghua.edu.cn/debian-security",
             ),
             DebianAptMirror(
                 id = "official",
@@ -342,13 +348,13 @@ internal class DebianEnvironmentInstaller(
         )
 
         /** 逐个尝试镜像并把成功者写回 sources.list，后续 apt 操作复用它。 */
-        internal fun aptMirrorScript(): String = "#!/bin/sh\n${aptMirrorScriptBody()}"
+        internal fun aptMirrorScript(sources: List<DebianAptMirror> = APT_MIRRORS): String = "#!/bin/sh\n${aptMirrorScriptBody(sources)}"
 
         private fun aptMirrorScriptLines(): String =
             aptMirrorScript().trimEnd().lineSequence().joinToString(" ", transform = ::shellQuote)
 
-        private fun aptMirrorScriptBody(): String {
-            val mirrorCases = APT_MIRRORS.joinToString("\n") { mirror ->
+        private fun aptMirrorScriptBody(sources: List<DebianAptMirror> = APT_MIRRORS): String {
+            val mirrorCases = sources.joinToString("\n") { mirror ->
                 "${mirror.id}) eta_apt_archive=${shellQuote(mirror.archiveBaseUrl)}; " +
                     "eta_apt_security=${shellQuote(mirror.securityBaseUrl)} ;;"
             }
@@ -385,7 +391,7 @@ internal class DebianEnvironmentInstaller(
                   update) eta_action=update ;;
                   *) echo 'usage: eta-apt install PACKAGE... | update' >&2; exit 64 ;;
                 esac
-                for eta_apt_mirror in ${APT_MIRRORS.joinToString(" ") { it.id }}; do
+                for eta_apt_mirror in ${sources.joinToString(" ") { it.id }}; do
                   eta_apt_write_sources "${'$'}eta_apt_mirror" || exit 65
                   eta_apt --error-on=any update || continue
                   [ "${'$'}eta_action" != update ] || exit 0

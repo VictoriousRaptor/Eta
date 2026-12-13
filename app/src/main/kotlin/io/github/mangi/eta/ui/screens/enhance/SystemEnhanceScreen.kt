@@ -109,6 +109,10 @@ fun SystemEnhanceScreen(
                     .padding(bottom = 12.dp),
             ) {
                 BasicComponent(
+                    title = stringResource(R.string.capability_hook_breeno),
+                    summary = stringResource(R.string.capability_hook_breeno_summary),
+                )
+                BasicComponent(
                     title = stringResource(R.string.capability_hook_google),
                     summary = stringResource(R.string.capability_hook_google_summary),
                 )

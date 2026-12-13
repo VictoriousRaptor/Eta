@@ -28,6 +28,10 @@
     <string name="capability_root_linux_summary">Root supports chroot and daemon tasks; standard mode uses PRoot</string>
     <string name="capability_hook_google">Gemini and Circle to Search</string>
     <string name="capability_hook_google_summary">System assistant and Circle to Search integration on ColorOS and HyperOS (LSPosed)</string>
+    <string name="capability_hook_breeno">Breeno assistant takeover</string>
+    <string name="capability_hook_breeno_summary">Use Eta’s model in Breeno. Enable the Breeno assistant scope in LSPosed.</string>
+    <string name="breeno_custom_model">Use Eta’s model in Breeno</string>
+    <string name="breeno_require_prefix">Only take over requests with the /agent prefix</string>
     <string name="capability_hook_accessibility">Accessibility protection</string>
     <string name="capability_hook_accessibility_summary">Keeps accessibility service enabled automatically (LSPosed)</string>
     <string name="capability_optional_root">Optional enhancement permissions</string>

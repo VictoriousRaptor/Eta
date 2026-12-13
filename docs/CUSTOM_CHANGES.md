@@ -10,7 +10,7 @@
 | 角色会话支持自动标题 | 恢复会话后按原始用户轮次判断首轮，澄清答案留在提问所在轮次。 |
 | 默认助理设置继续由上游管理 | 仅在启用自动配置且指定 Eta/Gemini 时调度配置。选择系统默认时保留现有助理。 |
 
-Debug APK 打包和测试源码编译通过。29 个定向 JVM/Robolectric 测试类共 366 项全部通过。Release Lint 完成，0 个错误、469 个警告、2 条提示。验证范围为本地构建和模拟运行环境。
+合并提交 `96aa7836` 的 Debug APK 打包和测试源码编译通过。29 个定向 JVM/Robolectric 测试类共 366 项全部通过。Release Lint 完成，0 个错误、469 个警告、2 条提示。
 
 ## 差异总览
 
@@ -57,9 +57,15 @@ Eta 在前台时，已通过入口校验的活跃 GUI 控制者可保留虚拟�
 
 两边都可以点击队列正文撤回编辑，撤回的文字接在输入框现有草稿后面，图片和文件引用一并合并。点击 `×` 移除该项。当前任务正常收尾并保存结果后会从队列取下一项，手动停止会保留剩余队列并结束本次自动续发。
 
-文件引用沿用上游的文本编码及权限校验。含图片的队列项可排队、撤回编辑或空闲发送。
+文件引用沿用上游的文本编码和权限检查。插话由当前任务接收，当手头的模型请求及工具批次结束后，再交给同一任务的后续模型请求。接收回执确认运行服务已收下补充指令。
 
-长按发送和队列闪电共用接收确认逻辑。提交期间暂存该项，避免旧 run 收尾时再次自动发送。拒绝后按原队列相对顺序放回，同时保留其他队列修改及新的中断任务优先级。点队列闪电时，输入框保留当前草稿。运行/空闲动作保留点击时的意图，过期闪电不会回退成启动新任务。
+上游在等待接收回执时把插话项留在队首，接收失败后仍按普通队首消息处理。custom 的长按发送和队列闪电共用以下处理流程。
+
+1. 等待接收确认时，将消息暂时移出可自动发送的队列，避免当前任务先结束、成功回执后到时重复发送。
+2. 接收成功后将补充消息计入原任务。队列闪电的回执保留输入框中的最新草稿。
+3. 接收失败时提示，并按原相对顺序放回队列，保留期间的其他队列修改。原任务收尾时跳过恢复的那一项，其他排队项仍可自动发送。恢复的消息可手动发送，也可由后续任务正常出队。
+
+队列按钮按点击时的运行或空闲状态提交。任务已经结束时，过期的闪电操作会被丢弃。
 
 ## Clarify 与设置
 
@@ -67,7 +73,7 @@ Eta 在前台时，已通过入口校验的活跃 GUI 控制者可保留虚拟�
 
 澄清期间后续模型请求和工具批次等待回答。Steer 队列、澄清等待、用户暂停分别管理：回答不会自动解除用户暂停，取消会结束等待并拒绝后续答案。控制消息核对 run ID、request ID 和完整问题 ID 集合；过期、重复或错误请求不会被接收为新任务。
 
-两项本地开关均默认开启，不依赖 Root 或 LSPosed：
+两项本地开关均位于「设置 → 工具」，默认开启，可在无 Root 或 LSPosed 的环境使用。
 
 - `AGENT_STEER_ENABLED`（中途插话）：提交时读取最新值，同时控制主发送长按、队列闪电及浮层 Steer。关闭后短按正常排队，长按将消息排到队首。
 - `AGENT_CLARIFY_ENABLED`（不确定时问我）：在 run 开始时冻结，修改对新任务生效；关闭后不向模型公开澄清工具。手动压缩复用聊天的工具定义以命中缓存，摘要请求禁止调用工具。角色回复改写不公开该工具。
@@ -108,11 +114,13 @@ OAuth/语音入口重建模型配置时保留入口冻结的 `clarifyEnabled`，
 
 | 职责 | 入口 |
 | --- | --- |
-| 聊天发送、队列 Steer、回执清稿 | [AgentAppState](../app/src/main/kotlin/io/github/mangi/eta/ui/state/AgentAppState.kt)、[AgentChatInputBar](../app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatInputBar.kt)、[AgentChatQueueStrip](../app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatQueueStrip.kt) |
+| 聊天发送、队列 Steer、接收确认和失败恢复 | [AgentAppState](../app/src/main/kotlin/io/github/mangi/eta/ui/state/AgentAppState.kt)、[AgentChatInputBar](../app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatInputBar.kt)、[AgentChatQueueStrip](../app/src/main/kotlin/io/github/mangi/eta/ui/components/chat/AgentChatQueueStrip.kt)、[AgentMessageQueueReducer](../app/src/main/kotlin/io/github/mangi/eta/ui/state/AgentMessageQueueReducer.kt) |
 | 澄清工具及控制 | [AgentInteractionToolCatalog](../app/src/main/kotlin/io/github/mangi/eta/agent/model/catalog/AgentInteractionToolCatalog.kt)、[AgentLoop](../app/src/main/kotlin/io/github/mangi/eta/agent/model/AgentLoop.kt)、[AgentRunController](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentRunController.kt)、[AgentUserInput](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentUserInput.kt) |
 | 共用卡片和分页 | [AgentClarificationCard](../app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentClarificationCard.kt)、[AgentClarificationPager](../app/src/main/kotlin/io/github/mangi/eta/ui/components/AgentClarificationPager.kt) |
 | 窗口与服务草稿 | [AgentRuntimeService](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentRuntimeService.kt)、[AgentOverlayInteractionDraft](../app/src/main/kotlin/io/github/mangi/eta/agent/overlay/AgentOverlayInteractionDraft.kt)、[AgentRuntimeOverlayHost](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentRuntimeOverlayHost.kt) |
 | 配置冻结与权限 | [AgentRuntimeRequestConfigResolver](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentRuntimeRequestConfigResolver.kt)、[AgentRuntimePolicy](../app/src/main/kotlin/io/github/mangi/eta/agent/runtime/AgentRuntimePolicy.kt)、[Prefs](../app/src/main/kotlin/io/github/mangi/eta/config/Prefs.kt) |
 | 默认数字助理配置 | [AssistantBinding](../app/src/main/kotlin/io/github/mangi/eta/hook/system/AssistantBinding.kt)、[AssistantManager](../app/src/main/kotlin/io/github/mangi/eta/hook/system/AssistantManager.kt)、[AssistantBindingTest](../app/src/test/kotlin/io/github/mangi/eta/hook/system/AssistantBindingTest.kt) |
 
-定向测试覆盖队列文字/附件与撤回、Steer 接收/拒绝和终态竞态、Clarify 状态、窗口重建恢复及常亮请求。构建、Robolectric 和模拟 Binder 测试不等同于真机 OEM 行为、真实跨进程和模型端到端验收；具体执行结果与 APK 信息保留在每次验证报告中。
+移除输入框闪电的提交 `370040df` 通过 `:app:testDebugUnitTest` 的 5 个定向测试类，共 120 项。覆盖长按发送、队列闪电置灰、关闭开关后优先排队、插话失败恢复及任务结束与回执到达的先后顺序。
+
+上述验证范围为本地构建、Robolectric 和模拟 Binder。真机 OEM 行为、实际跨进程交互及模型端到端流程仍待设备验证。

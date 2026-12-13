@@ -29,15 +29,18 @@ internal interface RuntimeRunDao : ChunkedTextDao {
         contextSnapshotJson = restoreText("runtime_inflight_runs", row.runId, "contextSnapshotJson", row.contextSnapshotJson),
     )
 
-    @Query("SELECT run_id, handoff_id, handoff_source, handoff_payload, dismiss_entry_surface, ok, operation, rewrite_target_message_id, created_at FROM runtime_results ORDER BY created_at ASC LIMIT :limit")
-    suspend fun pendingResultHeaders(limit: Int): List<RuntimeResultHeader>
+    @Query("SELECT run_id, handoff_id, handoff_source, handoff_payload, dismiss_entry_surface, ok, operation, rewrite_target_message_id, created_at FROM runtime_results WHERE (:source IS NULL OR handoff_source = :source) ORDER BY created_at ASC LIMIT :limit")
+    suspend fun pendingResultHeaders(limit: Int, source: String? = null): List<RuntimeResultHeader>
 
-    @Query("SELECT * FROM runtime_results WHERE run_id = :runId AND handoff_payload = :owner")
-    suspend fun ownedResultRow(runId: String, owner: String): RuntimeResultEntity?
+    @Query("SELECT * FROM runtime_results WHERE run_id = :runId AND handoff_payload = :owner AND (:source IS NULL OR handoff_source = :source)")
+    suspend fun ownedResultRow(runId: String, owner: String, source: String?): RuntimeResultEntity?
 
     @Transaction
-    suspend fun ownedResult(runId: String, owner: String): RuntimeResultEntity? =
-        ownedResultRow(runId, owner)?.let { restoreRuntimeResult(it) }
+    suspend fun ownedResult(runId: String, owner: String, source: String?): RuntimeResultEntity? =
+        ownedResultRow(runId, owner, source)?.let { restoreRuntimeResult(it) }
+
+    @Query("SELECT handoff_source FROM runtime_results WHERE run_id = :runId")
+    suspend fun runtimeResultSource(runId: String): String?
 
     @Query("SELECT EXISTS(SELECT 1 FROM runtime_inflight_runs WHERE run_id = :runId)")
     suspend fun hasInFlightRun(runId: String): Boolean

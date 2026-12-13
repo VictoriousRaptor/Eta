@@ -256,7 +256,7 @@ internal class AgentRuntimeClient(
         }
     }
 
-    fun queryCompletedRuns(): CompletedRunsQuery {
+    fun queryCompletedRuns(handoffSource: String? = null): CompletedRunsQuery {
         val resultLatch = CountDownLatch(1)
         val resultRef = AtomicReference<List<AgentRuntimeWire.CompletedRun>>(emptyList())
         val clientMessenger = Messenger(
@@ -268,7 +268,10 @@ internal class AgentRuntimeClient(
 
         return withRuntimeMessenger<CompletedRunsQuery>(CompletedRunsQuery.Unavailable) { serviceMessenger ->
             val msg = Message.obtain(null, AgentRuntimeWire.MSG_DRAIN_RESULTS)
-            msg.data = Bundle().apply { putBoolean("complete_result_refs", true) }
+            msg.data = Bundle().apply {
+                putBoolean("complete_result_refs", true)
+                handoffSource?.let { putString("handoff_source", it) }
+            }
             msg.replyTo = clientMessenger
             serviceMessenger.send(msg)
             if (resultLatch.await(RESPONSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
