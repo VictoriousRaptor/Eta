@@ -1307,8 +1307,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (runs.all().isEmpty() && !guiControl.state.value.userPaused) {
             if (!guiOwnedOutsideRuntime()) VirtualDisplayController.release(this)
             stopSelf()
-        } else {
-            publishExecutionState()
         }
     }
 
