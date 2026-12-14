@@ -1,6 +1,8 @@
 # Eta custom 差异
 
-当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `c29df3a4ba555c9d711bbb9244e6d82d203b5296`。相对 4.0.1 基线 `437ffbd0c34a101f1dcfbee8e5e05de16d46d9d6` 新增 5 个上游提交，应用版本仍为 4.0.1。同步前的 custom 为 `3503cd1a7ab174ff6598b3b647ec40323d5448d6`，保存在 `codex/backup-custom-before-sync-20261214-c29df3a4`。
+当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `0fbbd4b0b1a3559815bbc3f2cb830db529775e95`。相对 `c29df3a4ba555c9d711bbb9244e6d82d203b5296` 新增 2 个上游提交，应用版本仍为 4.0.1。同步前的 custom 为 `fd433f9589b0b283818333bbf48f2d9140d900cd`，保存在 `codex/backup-custom-before-sync-20261214-0fbbd4b0`。
+
+本轮采用上游的 MCP OAuth 2.1 授权码与 PKCE 流程，以及 Miuix 安全输入框。静态 Bearer Token 和 OAuth 授权的服务器共用按需工具目录，行为说明见 [Agent Runtime](AGENT_RUNTIME.md#mcp-工具)。
 
 | 上游实现 | custom 保留的差异 |
 | --- | --- |
