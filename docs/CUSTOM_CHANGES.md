@@ -1,13 +1,14 @@
 # Eta custom 差异
 
-当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `437ffbd0c34a101f1dcfbee8e5e05de16d46d9d6`（4.0.1）。相对前一合并基线 `v4.0.0` 新增 57 个上游提交。先合并 `d40f1eb3c60efec04f6e30d66bc147723eff238d`，继续时再接入 4.0.1 的 9 个提交。同步前的 custom 为 `71ac2d8992f92d55efc64e3215e7e156adcafbcd`，保存在 `codex/backup-custom-before-sync-20261213-d40f1eb3`。
+当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `c29df3a4ba555c9d711bbb9244e6d82d203b5296`。相对 4.0.1 基线 `437ffbd0c34a101f1dcfbee8e5e05de16d46d9d6` 新增 5 个上游提交，应用版本仍为 4.0.1。同步前的 custom 为 `3503cd1a7ab174ff6598b3b647ec40323d5448d6`，保存在 `codex/backup-custom-before-sync-20261214-c29df3a4`。
 
 | 上游实现 | custom 保留的差异 |
 | --- | --- |
 | `f1227440` 的标准 Live Update 模板使用任务标题、进展正文、状态胶囊和锁屏脱敏。 | 删除 ColorOS 专用的 `ProgressStyle` 提升模板。后台完成或异常中断仍发独立结果通知，可回到对应会话。 |
 | `a1eacda2` 统一胶囊、结果卡、GUI 控制和收尾阶段的 Live Update 互斥。 | 复用 `shouldSuppressLiveUpdate`、`markFinalizing` 和关闭结果卡后的并发任务刷新。保留主线程在挂卡前撤销提升、拆窗后再恢复的时序。 |
 | `7b09ffd9` 以全屏视觉舞台和触控代理实现拖拽、磁吸和贴边半隐。 | 澄清与补充输入接入同一舞台，草稿、提交目标和展开状态仍随各 run 保存。 |
-| `78e0f0bc` 引入强类型模型消息，`b5787d1f` 增加 Gemini GenerateContent。 | Vertex/GenerateContent 以 `AgentUserTurnOrigin.STEERING` 识别插话，仍将紧随工具批次的补充放入最后一条工具响应。Gemini Interactions 沿用上游输入序列。 |
+| `6d293584` 将 Vertex / Gemini GenerateContent 的工具结果与插话分为独立回合，按原调用顺序提交整批工具结果，并保留压缩后的当前工具链。 | 采用上游序列化，移除 `a4b713e1` 增加的 `tool_result` / `user_supplements` 包装及旧格式断言。保留 Gemini Interactions 的插话顺序回归。 |
+| `a37445a0` 为 Linux 交互控制台优先选择 Bash，并设置 `SHELL` 与 `TERM`。 | chroot 和 PRoot 在启动所选 shell 前仍应用大陆镜像或官方源设置。命令模式继续使用 `/bin/sh -lc`。 |
 | `c623e39e` 用同构子智能体替代角色目录，并新增按子任务取消。 | 保留上游子任务模型，替换旧 Profile 的澄清禁用逻辑。子任务仍不直接请求用户回答。Binder 消息 20 用于上游取消，澄清回答及回执使用 21、22。 |
 | 4.0.1 根据可见工具生成系统提示，将设备与个人数据工具归并为领域工具，并增加失败后的重试入口。 | 澄清说明遵循同一可见工具集合，保留角色改写禁用澄清。浮层沿用上游领域工具的前台执行判定，并保留入口窗口校验。 |
 | `1a36a162` 删除搜索建议 WebView，统一以回答引用源呈现。 | 随上游移除搜索建议参数与测试。设置中的用户点击外链仍走自有 Custom Tabs 入口。 |

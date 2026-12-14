@@ -44,7 +44,7 @@ internal object LinuxMirrorSession {
               echo $revision > /.eta-download-sources
             fi
             $exports
-            exec /bin/sh "${'$'}@"
+            exec "${'$'}@"
         """.trimIndent()
     }
 }
