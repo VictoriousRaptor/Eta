@@ -74,7 +74,7 @@ class ProotCommandBuilderTest {
     @Test fun interactivePtySelectsBashOnDebianAndFallsBackToShOnAlpine() {
         val native = temporary.newFolder("native-interactive")
         File(native, "libproot_exec.so").apply {
-            writeText("#!/bin/sh\nprintf '%s\\n' \"\$@\"\n")
+            writeText("#!/bin/sh\nprintf '%s\\000' \"\$@\"\n")
             setExecutable(true)
         }
         File(native, "libproot_loader.so").apply { writeText("loader"); setExecutable(true) }
@@ -91,9 +91,9 @@ class ProotCommandBuilderTest {
                 tempDirectory = tmp,
             )
             val process = ProcessBuilder("sh", "-c", script).redirectErrorStream(true).start()
-            val args = process.inputStream.bufferedReader().readLines()
-            assertEquals(args.joinToString("\n"), 0, process.waitFor())
-            return args
+            val output = process.inputStream.bufferedReader().readText()
+            assertEquals(output, 0, process.waitFor())
+            return output.split('\u0000').dropLast(1)
         }
 
         // Debian (bin -> usr/bin, usr/bin/bash)
@@ -105,7 +105,10 @@ class ProotCommandBuilderTest {
         val debianArgs = runProotArgs(debianMerged, command = null, interactivePty = true)
         assertTrue(debianArgs.contains("SHELL=/bin/bash"))
         assertTrue(debianArgs.contains("TERM=xterm-256color"))
-        assertEquals(listOf("exec \"\$@\"", "eta-linux", "/bin/bash"), debianArgs.takeLast(3))
+        val (startupScript, startupName, shell) = debianArgs.takeLast(3)
+        assertEquals("exec \"\$@\"", startupScript.lineSequence().last().trimStart())
+        assertEquals("eta-linux", startupName)
+        assertEquals("/bin/bash", shell)
 
         // Debian 仅 /usr/bin/bash
         val debianUsrOnly = temporary.newFolder("proot-debian-usr").apply {
