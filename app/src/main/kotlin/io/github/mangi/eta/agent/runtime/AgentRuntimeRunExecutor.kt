@@ -123,6 +123,7 @@ internal class AgentRuntimeRunExecutor(
             val githubSkillSource = PublicGitHubSkillSource(
                 cacheRoot = appContext.cacheDir,
                 baseClient = AgentHttpClient.client,
+                sharedCache = PublicGitHubSkillSource.processCache,
             )
             val skillContext = SkillContext(
                 installedSkills = skillIndexService.listInstalledSkills()
@@ -244,6 +245,7 @@ internal class AgentRuntimeRunExecutor(
                     request.config.deviceSensitiveActionTools &&
                         currentPermissions().deviceSensitiveActionTools
                 },
+                supportsImageInput = { request.config.supportsImageInput },
                 memoryToolsEnabled = {
                     runBlocking { AgentMemoryRepository.isEnabled() }
                 },

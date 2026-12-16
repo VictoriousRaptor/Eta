@@ -1,12 +1,16 @@
 # Eta custom 差异
 
-当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `0fbbd4b0b1a3559815bbc3f2cb830db529775e95`。相对 `c29df3a4ba555c9d711bbb9244e6d82d203b5296` 新增 2 个上游提交，应用版本仍为 4.0.1。同步前的 custom 为 `fd433f9589b0b283818333bbf48f2d9140d900cd`，保存在 `codex/backup-custom-before-sync-20261214-0fbbd4b0`。
+当前基线为 `Mangi-11/Eta` 的 `main`，固定提交 `2e2b81f55d920a92bc48d6b99aa6991eeaefd9ac`。相对 `0fbbd4b0b1a3559815bbc3f2cb830db529775e95` 新增 22 个上游提交，应用版本升至 4.0.2。同步前的 custom 为 `8b9f9dc31570f9b76d040e8eed2ab6e47f036e79`，保存在 `codex/backup-custom-before-sync-20261216-2e2b81f5`。
 
-本轮采用上游的 MCP OAuth 2.1 授权码与 PKCE 流程，以及 Miuix 安全输入框。静态 Bearer Token 和 OAuth 授权的服务器共用按需工具目录，行为说明见 [Agent Runtime](AGENT_RUNTIME.md#mcp-工具)。
+本轮合入浏览器伴随分屏、会话与逐步骤用量投影、流式历史分页、模型请求体及输出上限覆写，以及手势绘制与胶囊贴边透明度修正。上轮的 MCP OAuth 2.1、Miuix 安全输入框和 MCP 按需工具目录继续沿用上游实现。
 
 | 上游实现 | custom 保留的差异 |
 | --- | --- |
-| `f1227440` 的标准 Live Update 模板使用任务标题、进展正文、状态胶囊和锁屏脱敏。 | 删除 ColorOS 专用的 `ProgressStyle` 提升模板。后台完成或异常中断仍发独立结果通知，可回到对应会话。 |
+| `ec8d78c5` 的聊天浏览器舞台、平板伴随分屏和实时轨迹。 | 澄清卡片留在输入区上方；待回答时使用上游的输入区冲突条件将手机端浏览器舞台缩成小胶囊。保留 Steer 设置及提交回执。普通网页链接继续走 Android Custom Tabs。 |
+| `72a08c84` 的独立会话统计、逐步用量与消息回放。 | 单独投影澄清问题和答案；运行结束时同步清除待答状态、提交状态与在途用量。 |
+| `d9102fcb` 的 chroot 工作区准备、分阶段挂载诊断与 PRoot 错误区分。 | 复用上游启动和诊断路径，进入来宾系统后再按设置更新大陆镜像或官方源。 |
+| `fdd71fe8` 的 Live Update 模板使用模型名、当前动作和状态词。 | 沿用上游通知字段，随上游移除旧计时字段。结果卡挂载前仍在主线程同步撤销通知提升，后台完成或异常中断仍发独立结果通知。 |
+| `f1227440` 的标准 Live Update 模板。 | 删除 ColorOS 专用的 `ProgressStyle` 提升模板。后台完成或异常中断仍发独立结果通知，可回到对应会话。 |
 | `a1eacda2` 统一胶囊、结果卡、GUI 控制和收尾阶段的 Live Update 互斥。 | 复用 `shouldSuppressLiveUpdate`、`markFinalizing` 和关闭结果卡后的并发任务刷新。保留主线程在挂卡前撤销提升、拆窗后再恢复的时序。 |
 | `7b09ffd9` 以全屏视觉舞台和触控代理实现拖拽、磁吸和贴边半隐。 | 澄清与补充输入接入同一舞台，草稿、提交目标和展开状态仍随各 run 保存。 |
 | `6d293584` 将 Vertex / Gemini GenerateContent 的工具结果与插话分为独立回合，按原调用顺序提交整批工具结果，并保留压缩后的当前工具链。 | 采用上游序列化，移除 `a4b713e1` 增加的 `tool_result` / `user_supplements` 包装及旧格式断言。保留 Gemini Interactions 的插话顺序回归。 |
